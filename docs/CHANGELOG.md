@@ -29,6 +29,10 @@ the store launches; until then entries are grouped by build step.
 - Live "New order" notice through Supabase Realtime.
 - Status changes made in the admin send the customer emails from the queue.
 - Owner bootstrap function and setup steps in the README.
+- Fixed: after a price change, the first visit to a product page could show
+  the price from the day of the last deploy. Product pages now always show
+  the current price, stock and fees.
+- Fixed: on phones the admin page was wider than the screen.
 
 ### Step 7: Emails (2026-12-22)
 

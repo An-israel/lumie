@@ -25,3 +25,4 @@ in step 10. Decisions made so far:
 | Admin audit | Table triggers record every product, zone, area, setting, flag, page and FAQ change with the actor; order actions write order events and audit rows | admin migration, `/admin/audit` |
 | Admin concurrency | Every admin edit checks the row `version`; a stale edit is refused with "Someone else edited this" | `src/app/admin/(panel)/**/actions.ts` |
 | CSV safety | Exported cells that start with `= + - @` are prefixed so spreadsheets don't run them | `src/lib/admin/csv.ts` |
+| Price freshness | Product pages are not prerendered per product (no `generateStaticParams`): after a tag expires, Next served the build-time copy once, showing the deploy-day price. The shell is static and details stream from `use cache` data, which expires correctly. Reproduced locally and covered by the admin price test | `src/app/(site)/fan/[slug]/page.tsx` |

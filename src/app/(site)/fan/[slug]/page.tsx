@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { DeliveryChecker } from "@/components/site/delivery-checker";
 import { Fact, Placeholder } from "@/components/site/fact";
@@ -10,16 +11,14 @@ import { JsonLd } from "@/components/site/json-ld";
 import { Prose } from "@/components/site/prose";
 import { WhatsAppButton, WhatsAppLink } from "@/components/site/whatsapp-button";
 import { renderMarkdown } from "@/lib/content";
-import { getActiveProducts, getDeliveryOptions, getFaqs, getProductBySlug, getPublicSettings } from "@/lib/data/catalog";
+import { getDeliveryOptions, getFaqs, getProductBySlug, getPublicSettings } from "@/lib/data/catalog";
 import { publicEnv } from "@/lib/env.public";
 import { formatNaira } from "@/lib/money";
 
-export async function generateStaticParams() {
-  const products = await getActiveProducts();
-  const main = products.filter((product) => product.type === "main");
-  // Cache Components needs at least one param at build time.
-  return (main.length ? main : [{ slug: "rechargeable-table-fan" }]).map((product) => ({ slug: product.slug }));
-}
+// No generateStaticParams on purpose: a page prerendered at build time is
+// served once, as built, after its cache tag expires, which would show an
+// old price. The shell is static; product details stream from the data cache,
+// which always reflects the latest price, stock and fees.
 
 export async function generateMetadata({ params }: PageProps<"/fan/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -34,7 +33,15 @@ export async function generateMetadata({ params }: PageProps<"/fan/[slug]">): Pr
   };
 }
 
-export default async function ProductPage({ params }: PageProps<"/fan/[slug]">) {
+export default function ProductPage({ params }: PageProps<"/fan/[slug]">) {
+  return (
+    <Suspense fallback={<div className="mx-auto min-h-[70vh] max-w-5xl px-4 py-6 sm:py-10" aria-busy="true" />}>
+      <ProductDetails params={params} />
+    </Suspense>
+  );
+}
+
+async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["params"] }) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product || product.type !== "main") notFound();
