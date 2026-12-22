@@ -8,7 +8,7 @@ export const test = base.extend<{ pageTextOnFailure: void }>({
       await use();
       if (testInfo.status !== testInfo.expectedStatus) {
         const text = await page.locator("body").innerText().catch(() => "(page unavailable)");
-        console.log(`\n--- page text at failure (${testInfo.title}) ---\n${text.slice(0, 2000)}\n--- end ---`);
+        console.log(`\n--- page text at failure (${testInfo.title}) ---\n${text.slice(0, 4000)}\n--- end ---`);
       }
     },
     { auto: true },

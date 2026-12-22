@@ -350,7 +350,12 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
               onChange={() => update("paymentMethod", "paystack")} className="mt-1 h-5 w-5 accent-[#0A66A8]" />
             <span>
               <span className="block font-semibold">Pay now with card, transfer or USSD</span>
-              <span className="text-sm text-muted">Secure payment with Paystack.</span>
+              <span className="block text-sm text-muted">
+                Secure payment with Paystack. You&apos;ll go to Paystack&apos;s page, then come back here.
+              </span>
+              {quote?.ok && quote.paystackTestMode && (
+                <span className="mt-1 block text-sm font-semibold">Test mode: no real money is taken.</span>
+              )}
             </span>
           </label>
         )}
