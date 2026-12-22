@@ -227,7 +227,7 @@ test.describe.serial("owner", () => {
     const { data: saved } = await db().from("products").select("price_kobo").eq("slug", FAN).single();
     expect(saved?.price_kobo).toBe(1_300_000);
     await owner.goto(`/fan/${FAN}`);
-    await expect(owner.locator("#order")).toContainText("₦13,000");
+    await expect(owner.locator("#main #order")).toContainText("₦13,000");
     await owner.goto("/admin/audit?entity=products");
     await expect(owner.getByText(`price_kobo: ${TEST_PRICES.fan} → 1300000`).first()).toBeVisible();
   });

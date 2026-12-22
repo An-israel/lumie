@@ -8,7 +8,7 @@ export const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleStri
 
 export async function addFanToCart(page: Page) {
   await page.goto(`/fan/${FAN}`);
-  await page.locator("#order").getByRole("button", { name: "Order now" }).click();
+  await page.locator("#main #order").getByRole("button", { name: "Order now" }).click();
   await expect(page.getByRole("dialog", { name: "Your cart" }).getByRole("link", { name: "Checkout" })).toBeVisible();
 }
 
