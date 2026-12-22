@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Lumie design tokens: "Cool air, even when the light goes."
+ * Contrast (WCAG AA) is checked in docs/DESIGN.md:
+ *   - The action green carries night-coloured text (6.68:1); white text on it fails (2.59:1).
+ *   - Breeze blue is for the air motif and for text on night (6.75:1). Links on
+ *     white use breeze-strong (6.04:1), because breeze on white fails (2.56:1).
+ *   - Glow is an accent only, never text on white (1.53:1).
+ */
+@theme {
+  --color-night: #0f1b2d;
+  --color-breeze: #3fa9f5;
+  --color-breeze-strong: #0a66a8;
+  --color-glow: #ffc94d;
+  --color-action: #1db954;
+  --color-action-ink: #0f1b2d;
+  --color-white: #ffffff;
+  --color-mist: #f3f6fa;
+  --color-ink: #1a1f2b;
+  --color-muted: #5b6472;
+
+  /* System fonts only: nothing extra to download on slow data. */
+  --font-sans: -apple-system, BlinkMacSystemFont, Roboto, "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+
+  --spacing-tap: 3rem; /* 48px minimum tap target */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 1rem; /* 16px minimum body text */
+    line-height: 1.6;
+  }
+
+  a {
+    color: var(--color-breeze-strong);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-breeze-strong);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
