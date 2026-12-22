@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { TEST_PRICES, setProduct } from "./helpers";
+import { TEST_PRICES, resetRateLimits, setProduct } from "./helpers";
 
 const FAN = "rechargeable-table-fan";
 
@@ -9,6 +9,7 @@ async function openCartFromHeader(page: Page) {
 }
 
 test.beforeEach(async () => {
+  await resetRateLimits();
   await setProduct(FAN, { price_kobo: TEST_PRICES.fan, stock_on_hand: 25, stock_reserved: 0, is_active: true });
   await setProduct("handheld-fan", {
     price_kobo: TEST_PRICES.handheld, bundle_price_kobo: TEST_PRICES.handheldBundle, stock_on_hand: 25, stock_reserved: 0, is_active: true,

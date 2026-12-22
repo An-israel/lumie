@@ -31,3 +31,9 @@ export const TEST_PRICES = {
   handheld: 600_000, // ₦6,000
   handheldBundle: 500_000, // ₦5,000
 };
+
+/** Every request in CI comes from 127.0.0.1, so tests start with fresh rate-limit counters. */
+export async function resetRateLimits() {
+  const { error } = await db().from("rate_limits").delete().neq("bucket", "");
+  if (error) throw new Error(error.message);
+}
