@@ -87,9 +87,26 @@ jobs:
         run: |
           node scripts/preview/lighthouse.mjs http://127.0.0.1:3000 preview-output/lighthouse
           cat preview-output/lighthouse/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Stop the preview server
+        run: pkill -f "next start" || true
+
+      # End-to-end tests need orderable products, so they use clearly
+      # artificial test prices (set here only, never seeded) and a fresh build.
+      - name: Test data and rebuild for end-to-end tests
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "
+            update public.products set price_kobo = 1234500, stock_on_hand = 25 where slug = 'rechargeable-table-fan';
+            update public.products set price_kobo = 600000, bundle_price_kobo = 500000, stock_on_hand = 25 where slug = 'handheld-fan';"
+          npm run build
+          npx next start -H 127.0.0.1 -p 3000 > /tmp/next-e2e.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/api/health/live && break; sleep 1; done
+      - name: End-to-end tests
+        run: |
+          set -a; . ./.env.local; set +a
+          E2E_BASE_URL=http://127.0.0.1:3000 npx playwright test
       - name: Server log
         if: always()
-        run: tail -100 /tmp/next.log || true
+        run: tail -60 /tmp/next.log /tmp/next-e2e.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
