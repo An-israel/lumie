@@ -22,6 +22,15 @@ const MESSAGES: Record<string, string> = {
   last_owner: "Add another owner before removing this one.",
   order_expired: "This order's payment time has run out. Please place the order again.",
   order_not_awaiting_payment: "This order is not waiting for payment.",
+  not_allowed: "You don't have access to do this.",
+  refund_too_large: "A refund can't be more than what was paid.",
+  refund_reason_required: "Please give a reason for the refund.",
+  bad_collection: "Enter the amount collected and choose cash or transfer.",
+  not_a_delivered_cod_order: "Cash can only be recorded for delivered pay-on-delivery orders.",
+  order_not_pending_fee: "This order isn't waiting for a delivery fee.",
+  bad_fee: "Enter a valid delivery fee.",
+  fee_not_set: "Set the delivery fee first.",
+  not_paid: "This order hasn't been paid.",
 };
 
 export type AppErrorCode = keyof typeof MESSAGES | "unknown";
