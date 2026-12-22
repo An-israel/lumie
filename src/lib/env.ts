@@ -14,7 +14,9 @@ const serverSchema = z.object({
   PAYSTACK_API_BASE_URL: z.url().optional(),
   PAYSTACK_WEBHOOK_IP_ALLOWLIST: z.enum(["on", "off"]).default("off"),
   RESEND_API_KEY: z.string().startsWith("re_").optional(),
-  RESEND_WEBHOOK_SECRET: z.string().optional(),
+  RESEND_WEBHOOK_SECRET: z.string().startsWith("whsec_").optional(),
+  // Only for CI's stand-in Resend; accepted only on 127.0.0.1 or localhost.
+  RESEND_API_BASE_URL: z.url().optional(),
   META_CAPI_ACCESS_TOKEN: z.string().optional(),
   TIKTOK_EVENTS_ACCESS_TOKEN: z.string().optional(),
   CRON_SECRET: z.string().min(16).optional(),
