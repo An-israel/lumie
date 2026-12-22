@@ -87,9 +87,6 @@ jobs:
         run: |
           node scripts/preview/lighthouse.mjs http://127.0.0.1:3000 preview-output/lighthouse
           cat preview-output/lighthouse/summary.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Stop the preview server
-        run: pkill -f "next start" || true
-
       # End-to-end tests need orderable products, so they use clearly
       # artificial test prices (set here only, never seeded) and a fresh build.
       - name: Test data and rebuild for end-to-end tests
@@ -100,12 +97,15 @@ jobs:
           # Fresh build: cached data from the preview build must not be reused.
           rm -rf .next
           npm run build
-          npx next start -H 127.0.0.1 -p 3000 > /tmp/next-e2e.log 2>&1 &
-          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/api/health/live && break; sleep 1; done
+          # Separate port: the preview server (process name "next-server") is still running on 3000.
+          npx next start -H 127.0.0.1 -p 3001 > /tmp/next-e2e.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3001/api/health/live && break; sleep 1; done
+          echo "Product page price check:"
+          curl -s http://127.0.0.1:3001/fan/rechargeable-table-fan | grep -o '₦12,345' | head -1 || echo "test price NOT on the page"
       - name: End-to-end tests
         run: |
           set -a; . ./.env.local; set +a
-          E2E_BASE_URL=http://127.0.0.1:3000 npx playwright test
+          E2E_BASE_URL=http://127.0.0.1:3001 npx playwright test
       - name: Server log
         if: always()
         run: tail -60 /tmp/next.log /tmp/next-e2e.log || true
