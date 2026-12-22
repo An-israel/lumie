@@ -5,6 +5,26 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 3: Public pages (2026-12-22)
+
+- Home: hero with poster-first video (loaded after paint; play button on
+  Save-Data or slow connections), large price, delivery line, one Order now
+  button; quick facts, delivery fees by zone, how ordering works.
+- Product page `/fan/[slug]`: swipeable gallery, price and stock status, pay
+  on delivery badge, delivery checker, sticky Order now bar on mobile with
+  the WhatsApp button lifted above it, runtime table, details, delivery and
+  returns, three FAQ items; Product and BreadcrumbList structured data.
+- FAQ (10 questions, FAQPage structured data, live fees), contact page and
+  form (honeypot, timing check, rate limit; owner email queued for step 7),
+  policy drafts marked "DRAFT: owner to approve", 404 and error pages.
+- Media storage bucket; sitemap and robots; Organization structured data.
+- Missing facts render as visible placeholders; nothing is invented.
+- Lighthouse (mobile, simulated Slow 4G): Performance 100 on home, product,
+  FAQ, contact and delivery; LCP 0.8 s; CLS 0; 166 to 170 KB of HTML, CSS
+  and JavaScript per page (budget 300 KB).
+- CI builds the site against local Supabase, screenshots every public page
+  (desktop and mobile) and runs Lighthouse on each push.
+
 ### Step 2: Foundation (2026-12-22)
 
 - Next.js 16.5 app (App Router, TypeScript strict, Tailwind 4) with Lumie

@@ -9,7 +9,7 @@ export function Fact({ value, need }: { value: ReactNode | null | undefined; nee
 
 export function Placeholder({ children }: { children: ReactNode }) {
   return (
-    <mark className="rounded bg-glow/40 px-1 text-ink" data-placeholder="">
+    <mark className="rounded bg-glow px-1 font-semibold text-night" data-placeholder="">
       [{children}]
     </mark>
   );

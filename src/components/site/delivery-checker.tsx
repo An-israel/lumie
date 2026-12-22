@@ -56,7 +56,7 @@ export function DeliveryChecker({ options }: { options: DeliveryOption[] }) {
             <dt className="text-muted">Delivery time</dt>
             <dd>
               {selected.delivery_time_text ?? (
-                <mark className="rounded bg-glow/40 px-1">[my delivery times per zone]</mark>
+                <mark className="rounded bg-glow px-1 font-semibold text-night">[my delivery times per zone]</mark>
               )}
             </dd>
             <dt className="text-muted">Payment</dt>
