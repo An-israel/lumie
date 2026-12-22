@@ -47,7 +47,10 @@ export async function startPayment(orderId: string): Promise<StartPaymentResult>
     latest.authorization_url &&
     Date.now() - new Date(latest.created_at).getTime() < REUSE_CHECKOUT_LINK_MS
   ) {
-    return { ok: true, url: latest.authorization_url };
+    // Ask Paystack how the open attempt went before sending the customer back to it.
+    const reuse = await shouldReuseAttempt(latest.reference, latest.created_at);
+    if (reuse === "paid") return { ok: false, reason: "paid", message: "This order is already paid." };
+    if (reuse === "reuse") return { ok: true, url: latest.authorization_url };
   }
 
   const { data: attempt, error } = await db.rpc("create_payment_attempt", { p_order_id: orderId });
@@ -87,6 +90,25 @@ export async function startPayment(orderId: string): Promise<StartPaymentResult>
       message: "Online payment is having a problem right now. Your order is saved: try again in a minute, or chat with us on WhatsApp.",
     };
   }
+}
+
+/**
+ * Reuse an open attempt's checkout link only while it can still be paid:
+ * Paystack reports it in progress, or it is a moment old (a double tap; an
+ * untouched transaction reads "abandoned"). A failed attempt gets a new
+ * reference. If Paystack can't be asked, reuse the link.
+ */
+async function shouldReuseAttempt(reference: string, createdAt: string): Promise<"reuse" | "new" | "paid"> {
+  let outcome: VerifyOutcome;
+  try {
+    outcome = await verifyAndRecord(reference);
+  } catch {
+    return "reuse";
+  }
+  if (outcome === "paid" || outcome === "already_recorded") return "paid";
+  if (outcome === "pending") return "reuse";
+  if (outcome === "abandoned" && Date.now() - new Date(createdAt).getTime() < 2 * 60 * 1000) return "reuse";
+  return "new";
 }
 
 export type VerifyOutcome =
