@@ -5,6 +5,35 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 6: Paystack (2026-12-22)
+
+- "Place order and pay": stock reserved, attempt `LUM-000123-N`,
+  Paystack checkout (card, bank transfer, USSD) initialised on the server
+  with the amount from the database; redirect checkout, so no Paystack
+  script loads on our pages.
+- Webhook `/api/webhooks/paystack`: raw-body HMAC SHA-512 signature check,
+  `charge.success` confirmed with Verify Transaction and recorded
+  idempotently; a retry job is queued if Paystack can't be reached.
+  Optional IP allow-list (off until the list is confirmed).
+- Return page marks nothing paid; the thank-you page shows the status from
+  the database, says "confirming" or "didn't go through" after asking
+  Paystack (read-only), and re-checks by itself.
+- Retry payment from the thank-you and track pages with a new reference;
+  a failed attempt's link is never reused.
+- Expiry every minute via pg_cron; late payments on expired orders and
+  second payments on paid orders are flagged and the customer told.
+- Daily reconciliation (Vercel Cron): open attempts and 48 hours of
+  Paystack transactions; mismatches flagged.
+- Circuit breaker around Paystack; 10 s timeouts; retries only for safe
+  calls.
+- Online payment needs the `paystack_enabled` flag and a key; test-mode
+  note at checkout.
+- CI: stand-in Paystack and 7 new end-to-end tests (paid via webhook,
+  bad/missing signature, replay, failed then retried, lost webhook
+  recovered, wrong amount, Paystack down, expiry and late payment).
+- Fixed during testing: retry after a failed payment reused the failed
+  link.
+
 ### Step 5: Checkout and pay on delivery (2026-12-22)
 
 - Single-page checkout: contact (phone and WhatsApp normalised to +234,

@@ -57,3 +57,44 @@ docs/               changelog, design notes, engineering checklist
   anywhere else.
 - Secret keys are server-only (`src/lib/env.ts`); only `NEXT_PUBLIC_*` values
   reach the browser.
+
+## Paystack setup (test mode first)
+
+You create the Paystack account; the code never does. Steps:
+
+1. Sign up at paystack.com and stay in **Test Mode** (toggle in the
+   dashboard).
+2. Settings → API Keys & Webhooks:
+   - copy the **test secret key** (`sk_test_…`) into Vercel → Project →
+     Settings → Environment Variables as `PAYSTACK_SECRET_KEY`
+     (Preview and Production). It is never shown in the browser.
+   - set **Test Webhook URL** to
+     `https://<your-domain>/api/webhooks/paystack`
+   - set **Test Callback URL** to your site address (each payment also
+     sends its own return address, so this is only a fallback).
+3. Copy the **test public key** (`pk_test_…`) into the admin settings
+   (`paystack_public_key`); it is not secret.
+4. Set `CRON_SECRET` in Vercel (any random 32+ characters). Vercel Cron
+   sends it to `/api/cron/reconcile-payments` daily at 00:10 UTC
+   (01:10 Lagos).
+5. Turn on the `paystack_enabled` feature flag. "Pay now" appears at
+   checkout only when the flag is on **and** a key is set.
+6. Pay with Paystack's test card or test transfer, then check the order
+   shows **Paid** and the webhook shows 200 in Paystack → Settings →
+   Webhooks logs.
+
+Live keys go in only after the owner's written go-ahead (same steps with
+`sk_live_…` and the **Live** webhook URL).
+
+How payments are recorded:
+
+- Only the signed webhook (`x-paystack-signature`, HMAC SHA-512 of the raw
+  body) or reconciliation, each after **Verify Transaction** confirms the
+  amount, currency (NGN), reference and status, can mark an order paid.
+  The return page never does.
+- Unpaid orders are released after `payment_expiry_minutes` by a pg_cron
+  job inside the database (`lumie-expire-unpaid-orders`, every minute).
+- Problems (unknown reference, wrong amount, paid after expiry, paid
+  twice) become `reconciliation_flags` for the admin.
+- CI runs the whole flow against a stand-in Paystack
+  (`scripts/mock-paystack`); real test keys are the final check.
