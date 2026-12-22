@@ -30,6 +30,10 @@ the store launches; until then entries are grouped by build step.
 - Privacy policy describes the server-side Purchase.
 - Fixed: clearing a setting in the admin (an empty field) failed with a
   database error; it is now stored as "not set".
+- Security: new high-severity advisories in `domutils` (pulled in by the
+  email renderer through `html-to-text`). `html-to-text` now uses the
+  patched `htmlparser2` 12 (npm override); every email's plain-text
+  version was checked.
 
 ### Step 8: Admin (2026-12-22)
 
