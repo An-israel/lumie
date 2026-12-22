@@ -24,7 +24,14 @@ export const checkoutSchema = z
     idempotencyKey: z.string().min(16).max(100),
     customerName: z.string().trim().min(2, "Please enter your full name.").max(120),
     phone: phone("phone number"),
-    whatsapp: z.string().trim().max(30).optional().default(""),
+    // Optional (defaults to the phone number); normalised to +234… like the phone.
+    whatsapp: z
+      .string()
+      .trim()
+      .max(30)
+      .optional()
+      .default("")
+      .transform((value) => (value ? (normaliseNigerianPhone(value) ?? `invalid:${value}`) : "")),
     email: z.union([z.literal(""), z.email("Please enter a valid email address.")]).optional().default(""),
     areaId: z.string().min(1, "Please choose your delivery area."),
     areaUnlisted: z.string().trim().max(120).optional().default(""),
@@ -44,7 +51,7 @@ export const checkoutSchema = z
     if (value.areaId !== UNLISTED_AREA && !z.uuid().safeParse(value.areaId).success) {
       ctx.addIssue({ code: "custom", path: ["areaId"], message: "Please choose your delivery area." });
     }
-    if (value.whatsapp && !normaliseNigerianPhone(value.whatsapp)) {
+    if (value.whatsapp.startsWith("invalid:")) {
       ctx.addIssue({ code: "custom", path: ["whatsapp"], message: "Please enter a Nigerian WhatsApp number." });
     }
     if (value.paymentMethod === "paystack" && !value.email) {

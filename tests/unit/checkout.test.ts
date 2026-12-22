@@ -47,6 +47,13 @@ describe("checkoutSchema", () => {
     expect(result.success && result.data.phone).toBe("+2348031234567");
   });
 
+  it("normalises the WhatsApp number to +234 as well", () => {
+    const result = checkoutSchema.safeParse({ ...valid, whatsapp: "0805 555 1212" });
+    expect(result.success && result.data.whatsapp).toBe("+2348055551212");
+    const empty = checkoutSchema.safeParse(valid);
+    expect(empty.success && empty.data.whatsapp).toBe("");
+  });
+
   it("requires an email for Paystack but not for pay on delivery", () => {
     expect(checkoutSchema.safeParse(valid).success).toBe(true);
     const paystack = checkoutSchema.safeParse({ ...valid, paymentMethod: "paystack" });

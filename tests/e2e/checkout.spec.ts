@@ -36,6 +36,16 @@ async function fillCheckout(page: Page, opts: { phone: string; area?: string; un
   await page.getByLabel(/Nearest landmark/).fill("Near the market");
 }
 
+/** Place the order and fail with the on-screen error message if it doesn't go through. */
+async function placeOrderOk(page: Page, how: "click" | "dblclick" = "click") {
+  const button = page.getByRole("button", { name: "Place order" });
+  await (how === "dblclick" ? button.dblclick() : button.click());
+  const thanks = page.getByRole("heading", { name: "Thank you!" });
+  const alert = page.getByRole("alert").filter({ hasText: /\w/ });
+  await expect(thanks.or(alert).first()).toBeVisible({ timeout: 15_000 });
+  if (!(await thanks.isVisible())) throw new Error(`Order not placed: ${await alert.first().textContent()}`);
+}
+
 async function ordersForPhone(phone: string) {
   const { data, error } = await db().from("orders").select("number, status, delivery_fee_kobo, total_kobo, payment_method").eq("phone", phone);
   if (error) throw new Error(error.message);
@@ -58,8 +68,7 @@ test("pay on delivery in every Lagos zone charges the exact fee", async ({ page 
     await expect(summary.getByText(naira(TEST_PRICES.fan + zone.fee), { exact: true })).toBeVisible();
     await expect(page.getByLabel(/Pay on delivery/)).toBeChecked();
 
-    await page.getByRole("button", { name: "Place order" }).click();
-    await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+    await placeOrderOk(page);
     await expect(page.getByText("We'll confirm your order on WhatsApp before dispatch.").first()).toBeVisible();
     if (index === 0) await page.screenshot({ path: "preview-output/screenshots/mobile/thank-you.png", fullPage: true });
 
@@ -84,7 +93,7 @@ test("an unlisted area is accepted pending fee confirmation, pay on delivery onl
   await expect(page.getByRole("region", { name: "3. Summary" }).getByText("Confirmed on WhatsApp")).toBeVisible();
   await expect(page.getByLabel(/Pay now/)).toHaveCount(0);
   await page.screenshot({ path: "preview-output/screenshots/mobile/checkout-unlisted-area.png", fullPage: true });
-  await page.getByRole("button", { name: "Place order" }).click();
+  await placeOrderOk(page);
   await expect(page.getByText("To confirm on WhatsApp")).toBeVisible();
   const [order] = await ordersForPhone("+2348030000300");
   expect(order).toMatchObject({ status: "pending_fee", delivery_fee_kobo: null, total_kobo: TEST_PRICES.fan });
@@ -94,8 +103,7 @@ test("a double tap on Place order creates one order", async ({ page }) => {
   await addFanToCart(page);
   await fillCheckout(page, { phone: "08030000400", area: "Yaba" });
   await expect(page.getByRole("region", { name: "3. Summary" }).getByText("₦1,800", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Place order" }).dblclick();
-  await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  await placeOrderOk(page, "dblclick");
   expect(await ordersForPhone("+2348030000400")).toHaveLength(1);
 });
 
@@ -133,8 +141,7 @@ test("the last unit: two buyers at once, only one succeeds", async ({ browser })
 test("track an order with the right phone, and see nothing with the wrong one", async ({ page }) => {
   await addFanToCart(page);
   await fillCheckout(page, { phone: "08030000600", area: "Ikoyi" });
-  await page.getByRole("button", { name: "Place order" }).click();
-  await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
+  await placeOrderOk(page);
   const [order] = await ordersForPhone("+2348030000600");
 
   await page.goto("/track");
