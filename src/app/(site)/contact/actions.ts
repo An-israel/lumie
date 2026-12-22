@@ -27,7 +27,10 @@ export async function sendContactMessage(_previous: ContactState, formData: Form
     const fieldErrors: ContactState["fieldErrors"] = {};
     for (const issue of parsed.error.issues) {
       const field = issue.path[0];
-      if (field === "website") return { status: "sent" }; // bot: pretend success, store nothing
+      if (field === "website") {
+        logger.info({ reason: "honeypot" }, "contact message dropped as spam");
+        return { status: "sent" }; // bot: pretend success, store nothing
+      }
       if (field === "name" || field === "phone" || field === "email" || field === "message") fieldErrors[field] ??= issue.message;
     }
     return { status: "error", message: "Please check the form.", fieldErrors };
@@ -35,7 +38,10 @@ export async function sendContactMessage(_previous: ContactState, formData: Form
 
   const input = parsed.data;
   // Submitted faster than a person can type: treat as a bot.
-  if (input.startedAt && Date.now() - input.startedAt < 2500) return { status: "sent" };
+  if (input.startedAt && Date.now() - input.startedAt < 2500) {
+    logger.info({ reason: "too_fast", elapsedMs: Date.now() - input.startedAt }, "contact message dropped as spam");
+    return { status: "sent" };
+  }
 
   const phone = input.phone ? normaliseNigerianPhone(input.phone) : null;
   if (input.phone && !phone) {
