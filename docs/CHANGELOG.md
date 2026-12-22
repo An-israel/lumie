@@ -5,6 +5,24 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 4: Cart and bundle (2026-12-22)
+
+- Cart drawer (native dialog: focus trap, Escape, backdrop) and `/cart`
+  page; header cart button with item count; Order now adds the fan.
+- Cart kept in localStorage (product ids and quantities only; every access
+  wrapped in try/catch; synced across tabs). Prices are never stored.
+- Server re-validation of price, stock and active status on every view,
+  straight from the database; rate limited.
+- Bundle card: "Add a handheld fan for ₦…" in one tap when the table fan is
+  in the cart; hidden once added; bundle price only if the owner sets one;
+  `bundle_enabled` feature flag.
+- Sold-out, unavailable or reduced items are flagged and block checkout
+  until the customer updates the cart.
+- End-to-end tests in CI (Playwright, real local Supabase): home to product
+  to cart, bundle add and remove, persistence after reload, server
+  re-validation of price and stock, corrupted saved cart.
+- Lighthouse unchanged: Performance 100 on every page, 170 to 174 KB.
+
 ### Step 3: Public pages (2026-12-22)
 
 - Home: hero with poster-first video (loaded after paint; play button on
