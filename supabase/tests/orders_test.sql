@@ -331,5 +331,35 @@ begin
 end;
 $$;
 
+-- Low stock alert: once when crossing the threshold, re-armed after restock.
+do $$
+declare
+  p uuid;
+begin
+  update public.products set stock_on_hand = 20, stock_reserved = 0, low_stock_threshold = 5, low_stock_alerted_at = null, is_active = true
+   where slug = 'handheld-fan' returning id into p;
+  update public.products set stock_on_hand = 5 where id = p;
+  update public.products set stock_on_hand = 3 where id = p;
+  perform pg_temp.assert((select count(*) from public.domain_events where type = 'stock.low' and payload ->> 'product_id' = p::text) = 1, 'one low stock alert');
+  perform pg_temp.assert(exists (select 1 from public.jobs where type = 'domain_event' and payload ->> 'type' = 'stock.low'), 'low stock alert queued');
+  update public.products set stock_on_hand = 30 where id = p;
+  perform pg_temp.assert((select low_stock_alerted_at from public.products where id = p) is null, 're-armed after restock');
+  update public.products set stock_reserved = 26 where id = p;
+  perform pg_temp.assert((select count(*) from public.domain_events where type = 'stock.low' and payload ->> 'product_id' = p::text) = 2, 'reserving stock can trigger it too');
+end;
+$$;
+
+-- Email log dedupe.
+do $$
+begin
+  insert into public.email_log (template, to_address, status, dedupe_key) values ('order_received', 'a@example.com', 'queued', 'email:test:1');
+  begin
+    insert into public.email_log (template, to_address, status, dedupe_key) values ('order_received', 'a@example.com', 'queued', 'email:test:1');
+    raise exception 'duplicate email log row was allowed';
+  exception when unique_violation then null;
+  end;
+end;
+$$;
+
 select 'ALL DATABASE TESTS PASSED' as result;
 rollback;
