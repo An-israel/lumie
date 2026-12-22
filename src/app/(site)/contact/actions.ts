@@ -18,7 +18,7 @@ const schema = z.object({
   email: z.union([z.literal(""), z.email("Please enter a valid email address.")]).optional().default(""),
   message: z.string().trim().min(5, "Please write a short message.").max(3000),
   website: z.string().max(0).optional().default(""), // honeypot: real people leave it empty
-  startedAt: z.coerce.number().optional(),
+  startedAt: z.preprocess((value) => (value === "" ? undefined : value), z.coerce.number().optional()),
 });
 
 export async function sendContactMessage(_previous: ContactState, formData: FormData): Promise<ContactState> {

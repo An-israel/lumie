@@ -1,13 +1,19 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef } from "react";
 import { sendContactMessage, type ContactState } from "./actions";
 
 const inputClass = "mt-1 min-h-tap w-full rounded-lg border border-muted/40 bg-white px-3 text-base";
 
 export function ContactForm() {
   const [state, action, pending] = useActionState<ContactState, FormData>(sendContactMessage, { status: "idle" });
-  const [startedAt] = useState(() => Date.now());
+  // When the visitor first touched the form; used server-side to spot bots
+  // that submit instantly. Set on first focus, not during render, so the page
+  // can be prerendered as static HTML.
+  const startedAt = useRef<HTMLInputElement>(null);
+  const markStarted = () => {
+    if (startedAt.current && !startedAt.current.value) startedAt.current.value = String(Date.now());
+  };
 
   if (state.status === "sent") {
     return (
@@ -25,7 +31,7 @@ export function ContactForm() {
     ) : null;
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} onFocusCapture={markStarted} className="space-y-4" noValidate>
       {state.status === "error" && state.message && (
         <p role="alert" className="rounded-lg bg-[#FEE4E2] p-3 font-semibold text-[#7A271A]">
           {state.message}
@@ -60,7 +66,7 @@ export function ContactForm() {
         <label htmlFor="website">Website</label>
         <input id="website" name="website" tabIndex={-1} autoComplete="off" />
       </div>
-      <input type="hidden" name="startedAt" value={startedAt} />
+      <input ref={startedAt} type="hidden" name="startedAt" defaultValue="" />
       <button type="submit" disabled={pending}
         className="min-h-tap w-full rounded-full bg-night px-6 font-bold text-white disabled:opacity-60">
         {pending ? "Sending…" : "Send message"}
