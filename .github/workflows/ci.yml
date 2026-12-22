@@ -18,7 +18,7 @@ env:
 
 jobs:
   app:
-    name: Lint, typecheck, unit tests, build
+    name: Lint, typecheck, unit tests, audit
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -31,26 +31,13 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - name: Cache Next.js build
-        uses: actions/cache@v4
-        with:
-          path: .next/cache
-          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
-          restore-keys: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
-      - name: Build
-        run: npm run build
-        env:
-          NEXT_PUBLIC_SITE_URL: http://localhost:3000
-          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
-          NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder-anon-key-not-secret
-          SUPABASE_SERVICE_ROLE_KEY: ci-placeholder-service-key-not-secret
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
 
   database:
-    name: Migrations and database tests
+    name: Database, build and preview
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -66,3 +53,46 @@ jobs:
         run: npx supabase db lint --level error
       - name: Database tests
         run: npm run test:db
+
+      - name: Point the app at local Supabase
+        run: |
+          npx supabase status -o json > /tmp/sb.json
+          echo "Status keys: $(jq -c 'keys' /tmp/sb.json)"
+          {
+            echo "NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3000"
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r '.API_URL // .api_url' /tmp/sb.json)"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(jq -r '.ANON_KEY // .anon_key // .PUBLISHABLE_KEY // .publishable_key' /tmp/sb.json)"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$(jq -r '.SERVICE_ROLE_KEY // .service_role_key // .SECRET_KEY // .secret_key' /tmp/sb.json)"
+          } > .env.local
+      - name: Preview data (stock only, for the in-stock layout; facts stay placeholders)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "update public.products set stock_on_hand = 25"
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('src/**') }}
+          restore-keys: nextjs-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - name: Build
+        run: npm run build
+      - name: Start the app
+        run: |
+          npx next start -H 127.0.0.1 -p 3000 > /tmp/next.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/api/health/live && break; sleep 1; done
+          curl -s http://127.0.0.1:3000/api/health
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Screenshots
+        run: node scripts/preview/capture.mjs http://127.0.0.1:3000 preview-output/screenshots
+      - name: Lighthouse (mobile, simulated Slow 4G)
+        run: |
+          node scripts/preview/lighthouse.mjs http://127.0.0.1:3000 preview-output/lighthouse
+          cat preview-output/lighthouse/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Server log
+        if: always()
+        run: tail -100 /tmp/next.log || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: preview-${{ github.sha }}
+          path: preview-output
+          retention-days: 14
