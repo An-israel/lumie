@@ -57,3 +57,58 @@
     }
   }
 }
+
+/* Owner-editable text (policies, FAQ answers), rendered from sanitised Markdown. */
+@layer components {
+  .prose-lumie > * + * {
+    margin-top: 0.9em;
+  }
+  .prose-lumie h2 {
+    margin-top: 1.6em;
+    font-size: 1.35rem;
+    font-weight: 700;
+  }
+  .prose-lumie h3 {
+    margin-top: 1.3em;
+    font-size: 1.15rem;
+    font-weight: 700;
+  }
+  .prose-lumie ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose-lumie ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+  .prose-lumie li + li {
+    margin-top: 0.3em;
+  }
+  .prose-lumie table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+  }
+  .prose-lumie th,
+  .prose-lumie td {
+    border-bottom: 1px solid var(--color-mist);
+    padding: 0.5rem 0.4rem;
+    text-align: left;
+    vertical-align: top;
+  }
+  .prose-lumie th {
+    background: var(--color-mist);
+  }
+  .prose-lumie blockquote {
+    border-left: 4px solid var(--color-glow);
+    background: color-mix(in srgb, var(--color-glow) 15%, white);
+    padding: 0.6rem 0.9rem;
+    font-size: 0.95rem;
+  }
+  .prose-lumie mark.placeholder {
+    border-radius: 0.25rem;
+    background: color-mix(in srgb, var(--color-glow) 40%, white);
+    padding: 0 0.25rem;
+    color: var(--color-ink);
+  }
+}
