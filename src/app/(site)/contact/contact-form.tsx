@@ -1,12 +1,20 @@
 "use client";
 
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import { sendContactMessage, type ContactState } from "./actions";
 
 const inputClass = "mt-1 min-h-tap w-full rounded-lg border border-muted/40 bg-white px-3 text-base";
 
 export function ContactForm() {
   const [state, action, pending] = useActionState<ContactState, FormData>(sendContactMessage, { status: "idle" });
+  // Controlled inputs: React resets uncontrolled form fields after an action,
+  // which would wipe the customer's message when a field needs fixing.
+  const [values, setValues] = useState({ name: "", phone: "", email: "", message: "" });
+  const bind = (field: keyof typeof values) => ({
+    value: values[field],
+    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setValues((previous) => ({ ...previous, [field]: event.target.value })),
+  });
   // When the visitor first touched the form; used server-side to spot bots
   // that submit instantly. Set on first focus, not during render, so the page
   // can be prerendered as static HTML.
@@ -39,25 +47,25 @@ export function ContactForm() {
       )}
       <div>
         <label htmlFor="name" className="font-semibold">Name</label>
-        <input id="name" name="name" autoComplete="name" required className={inputClass}
+        <input id="name" name="name" {...bind("name")} autoComplete="name" required className={inputClass}
           aria-invalid={Boolean(state.fieldErrors?.name)} aria-describedby={state.fieldErrors?.name ? "name-error" : undefined} />
         {error("name")}
       </div>
       <div>
         <label htmlFor="phone" className="font-semibold">Phone number</label>
-        <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" className={inputClass}
+        <input id="phone" name="phone" {...bind("phone")} type="tel" inputMode="tel" autoComplete="tel" className={inputClass}
           aria-invalid={Boolean(state.fieldErrors?.phone)} aria-describedby={state.fieldErrors?.phone ? "phone-error" : undefined} />
         {error("phone")}
       </div>
       <div>
         <label htmlFor="email" className="font-semibold">Email <span className="font-normal text-muted">(optional)</span></label>
-        <input id="email" name="email" type="email" autoComplete="email" className={inputClass}
+        <input id="email" name="email" {...bind("email")} type="email" autoComplete="email" className={inputClass}
           aria-invalid={Boolean(state.fieldErrors?.email)} aria-describedby={state.fieldErrors?.email ? "email-error" : undefined} />
         {error("email")}
       </div>
       <div>
         <label htmlFor="message" className="font-semibold">Message</label>
-        <textarea id="message" name="message" rows={5} required className={`${inputClass} py-2`}
+        <textarea id="message" name="message" {...bind("message")} rows={5} required className={`${inputClass} py-2`}
           aria-invalid={Boolean(state.fieldErrors?.message)} aria-describedby={state.fieldErrors?.message ? "message-error" : undefined} />
         {error("message")}
       </div>

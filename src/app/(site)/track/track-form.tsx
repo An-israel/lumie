@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CUSTOMER_TIMELINE } from "@/lib/orders/status";
 import { trackOrder, type TrackState } from "./actions";
 
@@ -9,17 +9,23 @@ const when = new Intl.DateTimeFormat("en-NG", { dateStyle: "medium", timeStyle: 
 
 export function TrackForm() {
   const [state, action, pending] = useActionState<TrackState, FormData>(trackOrder, { status: "idle" });
+  // Controlled inputs: React resets uncontrolled form fields after an action,
+  // which would make a customer retype everything to correct one field.
+  const [number, setNumber] = useState("");
+  const [phone, setPhone] = useState("");
 
   return (
     <div>
       <form action={action} className="space-y-4">
         <div>
           <label htmlFor="number" className="font-semibold">Order number</label>
-          <input id="number" name="number" placeholder="LUM-000123" autoCapitalize="characters" className={inputClass} required />
+          <input id="number" name="number" placeholder="LUM-000123" autoCapitalize="characters" className={inputClass} required
+            value={number} onChange={(e) => setNumber(e.target.value)} />
         </div>
         <div>
           <label htmlFor="phone" className="font-semibold">Phone number you ordered with</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" className={inputClass} required />
+          <input id="phone" name="phone" type="tel" inputMode="tel" autoComplete="tel" className={inputClass} required
+            value={phone} onChange={(e) => setPhone(e.target.value)} />
         </div>
         <button type="submit" disabled={pending} className="min-h-tap w-full rounded-full bg-night px-6 font-bold text-white disabled:opacity-60">
           {pending ? "Checking…" : "Track order"}
