@@ -216,6 +216,16 @@ begin
   perform pg_temp.assert(o.status = 'pending_confirmation' and o.payment_status = 'paid' and o.expires_at is null, 'paid order moves on');
   r := public.mark_payment_success(pay2.reference, o.total_kobo, 'NGN', 123, 'card', now(), '{}');
   perform pg_temp.assert(r ->> 'result' = 'already_recorded', 'webhook replay is a no-op');
+  -- The customer also completes the older attempt: paid twice, flagged for a refund.
+  r := public.mark_payment_success(pay.reference, o.total_kobo, 'NGN', 122, 'card', now(), '{}');
+  perform pg_temp.assert(r ->> 'result' = 'duplicate_payment', 'second payment flagged as duplicate');
+  perform pg_temp.assert(exists (select 1 from public.reconciliation_flags where order_id = oid and kind = 'duplicate_payment'), 'duplicate flagged');
+  -- Checkout link storage and attempt status.
+  pay := public.create_payment_attempt((public.create_order(pg_temp.order_payload('test-key-paystack-03', yaba, 'paystack', items, 'buyer@example.com')) ->> 'order_id')::uuid);
+  perform public.set_payment_checkout(pay.reference, 'https://checkout.example/x', 'code-x');
+  perform pg_temp.assert((select authorization_url from public.payments where id = pay.id) = 'https://checkout.example/x', 'checkout link stored');
+  perform public.mark_payment_attempt_status(pay.reference, 'abandoned', null);
+  perform pg_temp.assert((select status from public.payments where id = pay.id) = 'abandoned', 'abandoned attempt recorded');
 
   r := public.create_order(pg_temp.order_payload('test-key-paystack-02', yaba, 'paystack', items, 'buyer@example.com'));
   oid := (r ->> 'order_id')::uuid;
@@ -223,6 +233,11 @@ begin
   r := public.mark_payment_success(pay.reference, 100, 'NGN', 124, 'card', now(), '{}');
   perform pg_temp.assert(r ->> 'result' = 'amount_mismatch', 'amount mismatch rejected');
   perform pg_temp.assert(exists (select 1 from public.reconciliation_flags where order_id = oid and kind = 'amount_mismatch'), 'mismatch flagged');
+  -- A webhook retried by Paystack for an unknown reference never errors or duplicates the flag.
+  r := public.mark_payment_success('LUM-UNKNOWN-1', 100, 'NGN', 1, 'card', now(), '{}');
+  r := public.mark_payment_success('LUM-UNKNOWN-1', 100, 'NGN', 1, 'card', now(), '{}');
+  perform pg_temp.assert(r ->> 'result' = 'unknown_reference', 'unknown reference reported');
+  perform pg_temp.assert((select count(*) from public.reconciliation_flags where reference = 'LUM-UNKNOWN-1') = 1, 'one open flag per problem');
 
   -- Expiry releases stock; a payment arriving afterwards is flagged.
   update public.orders set expires_at = now() - interval '1 minute' where id = oid;
