@@ -30,6 +30,9 @@ async function onPaystackPage(page: Page) {
   await expect(page.getByRole("heading", { name: "Paystack test checkout (CI stand-in)" })).toBeVisible({ timeout: 15_000 });
 }
 
+/** The thank-you page's Payment box (role queries skip the hidden copy React keeps while streaming). */
+const paymentBox = (page: Page) => page.getByRole("region", { name: "Payment", exact: true });
+
 async function orderFor(phone: string) {
   const { data, error } = await db()
     .from("orders")
@@ -55,7 +58,7 @@ test("Ibadan (prepaid only): pay with Paystack → signed webhook → verified �
   await page.getByRole("button", { name: "Pay successfully" }).click();
 
   await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible();
-  await expect(page.getByText("Payment received. Thank you!")).toBeVisible();
+  await expect(paymentBox(page).getByText("Payment received. Thank you!")).toBeVisible();
   await page.screenshot({ path: "preview-output/screenshots/mobile/thank-you-paid.png", fullPage: true });
 
   const order = await orderFor("+2348031000001");
@@ -71,7 +74,7 @@ test("webhooks: a bad signature is rejected; a replayed event is recorded once",
   await checkoutWithPaystack(page, "08031000002");
   await onPaystackPage(page);
   await page.getByRole("button", { name: "Pay successfully" }).click();
-  await expect(page.getByText("Payment received. Thank you!")).toBeVisible();
+  await expect(paymentBox(page).getByText("Payment received. Thank you!")).toBeVisible();
 
   const last = (await (await fetch(`${MOCK}/__control/last-webhook`)).json()) as { body: string; signature: string };
   const url = `${BASE}/api/webhooks/paystack`;
@@ -97,14 +100,14 @@ test("a failed payment can be retried with a new reference", async ({ page }) =>
   await onPaystackPage(page);
   await page.getByRole("button", { name: "Fail payment" }).click();
 
-  await expect(page.getByText("Your payment didn't go through. No money was taken.")).toBeVisible();
+  await expect(paymentBox(page).getByText("Your payment didn't go through. No money was taken.")).toBeVisible();
   await page.screenshot({ path: "preview-output/screenshots/mobile/payment-failed-retry.png", fullPage: true });
   await page.getByRole("button", { name: "Try payment again" }).click();
   await onPaystackPage(page);
   const order = await orderFor("+2348031000003");
   await expect(page.getByText(`${order.number}-2`)).toBeVisible();
   await page.getByRole("button", { name: "Pay successfully" }).click();
-  await expect(page.getByText("Payment received. Thank you!")).toBeVisible();
+  await expect(paymentBox(page).getByText("Payment received. Thank you!")).toBeVisible();
 
   const paid = await orderFor("+2348031000003");
   expect(paid.payment_status).toBe("paid");
@@ -117,7 +120,7 @@ test("a lost webhook is recovered by reconciliation; the return page never marks
   await page.getByRole("button", { name: "Pay but lose the webhook" }).click();
 
   // Paystack says success, but only the verified webhook or reconciliation may record it.
-  await expect(page.getByText("Confirming your payment with Paystack…")).toBeVisible();
+  await expect(paymentBox(page).getByText("Confirming your payment with Paystack…")).toBeVisible();
   expect((await orderFor("+2348031000004")).payment_status).toBe("awaiting_payment");
 
   const unauthorised = await request.get(`${BASE}/api/cron/reconcile-payments`);
@@ -126,7 +129,7 @@ test("a lost webhook is recovered by reconciliation; the return page never marks
   expect(run.status()).toBe(200);
   expect((await run.json()).recovered).toBeGreaterThanOrEqual(1);
 
-  await expect(page.getByText("Payment received. Thank you!")).toBeVisible({ timeout: 10_000 }); // page re-checks by itself
+  await expect(paymentBox(page).getByText("Payment received. Thank you!")).toBeVisible({ timeout: 10_000 }); // page re-checks by itself
   expect((await orderFor("+2348031000004")).payment_status).toBe("paid");
 });
 
@@ -145,13 +148,13 @@ test("Paystack down at checkout: the order is kept and payment can be retried", 
   await fetch(`${MOCK}/__control/outage?on=1`, { method: "POST" });
   await checkoutWithPaystack(page, "08031000006");
   await expect(page.getByRole("heading", { name: "Almost done: complete your payment" })).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText("We haven't received your payment yet.")).toBeVisible();
+  await expect(paymentBox(page).getByText("We haven't received your payment yet.")).toBeVisible();
 
   await fetch(`${MOCK}/__control/outage?on=0`, { method: "POST" });
   await page.getByRole("button", { name: "Pay now" }).click();
   await onPaystackPage(page);
   await page.getByRole("button", { name: "Pay successfully" }).click();
-  await expect(page.getByText("Payment received. Thank you!")).toBeVisible();
+  await expect(paymentBox(page).getByText("Payment received. Thank you!")).toBeVisible();
 });
 
 test("an unpaid order expires, releases its stock, and a late payment is flagged", async ({ page }) => {
@@ -182,6 +185,6 @@ test("an unpaid order expires, releases its stock, and a late payment is flagged
   await page.goto(checkoutUrl);
   await page.getByRole("button", { name: "Pay successfully" }).click();
   await expect(page.getByRole("heading", { name: "Payment not completed" })).toBeVisible();
-  await expect(page.getByText("We received your payment after this order had expired.")).toBeVisible();
+  await expect(paymentBox(page).getByText("We received your payment after this order had expired.")).toBeVisible();
   expect(await flags(`${before.number}-1`)).toContain("paid_after_expiry");
 });
