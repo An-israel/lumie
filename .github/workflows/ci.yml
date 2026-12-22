@@ -63,6 +63,7 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r '.API_URL // .api_url' /tmp/sb.json)"
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(jq -r '.ANON_KEY // .anon_key // .PUBLISHABLE_KEY // .publishable_key' /tmp/sb.json)"
             echo "SUPABASE_SERVICE_ROLE_KEY=$(jq -r '.SERVICE_ROLE_KEY // .service_role_key // .SECRET_KEY // .secret_key' /tmp/sb.json)"
+            echo "CRON_SECRET=$(openssl rand -hex 24)"
           } > .env.local
       - name: Preview data (stock only, for the in-stock layout; facts stay placeholders)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "update public.products set stock_on_hand = 25"

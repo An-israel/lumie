@@ -8,9 +8,21 @@ export function db() {
   return createClient(url, key, { auth: { persistSession: false } });
 }
 
+/** Ask the running app to drop cached pages for these tags (as background jobs do). */
+export async function expireCache(tags: string[]) {
+  const base = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
+  const response = await fetch(`${base}/api/v1/revalidate`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${process.env.CRON_SECRET}`, "content-type": "application/json" },
+    body: JSON.stringify({ tags }),
+  });
+  if (!response.ok) throw new Error(`revalidate failed: ${response.status}`);
+}
+
 export async function setProduct(slug: string, values: Record<string, unknown>) {
   const { error } = await db().from("products").update(values).eq("slug", slug);
   if (error) throw new Error(error.message);
+  await expireCache(["products"]);
 }
 
 // Clearly artificial test prices; never seeded, only set inside CI.

@@ -40,10 +40,13 @@ async function fillCheckout(page: Page, opts: { phone: string; area?: string; un
 async function placeOrderOk(page: Page, how: "click" | "dblclick" = "click") {
   const button = page.getByRole("button", { name: "Place order" });
   await (how === "dblclick" ? button.dblclick() : button.click());
-  const thanks = page.getByRole("heading", { name: "Thank you!" });
-  const alert = page.getByRole("alert").filter({ hasText: /\w/ });
-  await expect(thanks.or(alert).first()).toBeVisible({ timeout: 15_000 });
-  if (!(await thanks.isVisible())) throw new Error(`Order not placed: ${await alert.first().textContent()}`);
+  try {
+    await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 15_000 });
+  } catch {
+    // Our own error messages live inside <main>; Next's route announcer is outside it.
+    const message = await page.locator("main [role=alert]").allTextContents();
+    throw new Error(`Order not placed: ${message.join(" | ") || "no message shown"}`);
+  }
 }
 
 async function ordersForPhone(phone: string) {
