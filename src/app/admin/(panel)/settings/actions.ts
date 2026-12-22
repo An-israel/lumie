@@ -38,16 +38,36 @@ export async function saveBusiness(_state: ActionResult, form: FormData): Promis
 
 export async function saveIntegrations(_state: ActionResult, form: FormData): Promise<ActionResult> {
   return adminAction("owner", async (_session, ctx) => {
-    const meta = text(form, "meta_pixel_id", 30);
-    const tiktok = text(form, "tiktok_pixel_id", 40);
     const pk = text(form, "paystack_public_key", 80);
-    if (meta && !/^\d{10,20}$/.test(meta)) throw new AdminInputError("Meta Pixel ID is a number of 10–20 digits.");
-    if (tiktok && !/^[A-Z0-9]{10,30}$/i.test(tiktok)) throw new AdminInputError("TikTok Pixel ID is letters and numbers.");
     if (pk && !/^pk_(test|live)_[A-Za-z0-9]+$/.test(pk)) throw new AdminInputError("Paystack public key starts with pk_test_ or pk_live_. Never paste the secret key here.");
     const expiry = intField(form, "payment_expiry_minutes", { min: 10, max: 180 });
     if (expiry == null) throw new AdminInputError("Enter the payment time limit in minutes.");
-    await saveSettings(ctx, { meta_pixel_id: meta || null, tiktok_pixel_id: tiktok || null, paystack_public_key: pk || null, payment_expiry_minutes: expiry });
+    await saveSettings(ctx, { paystack_public_key: pk || null, payment_expiry_minutes: expiry });
     return "Saved.";
+  });
+}
+
+export async function saveTracking(_state: ActionResult, form: FormData): Promise<ActionResult> {
+  return adminAction("owner", async (_session, ctx) => {
+    const meta = text(form, "meta_pixel_id", 30);
+    const tiktok = text(form, "tiktok_pixel_id", 40);
+    const metaTest = text(form, "meta_test_event_code", 40);
+    const tiktokTest = text(form, "tiktok_test_event_code", 40);
+    const cod = text(form, "cod_purchase_event", 20);
+    if (meta && !/^\d{10,20}$/.test(meta)) throw new AdminInputError("Meta Pixel ID is a number of 10–20 digits.");
+    if (tiktok && !/^[A-Z0-9]{10,30}$/i.test(tiktok)) throw new AdminInputError("TikTok Pixel ID is letters and numbers.");
+    for (const code of [metaTest, tiktokTest]) {
+      if (code && !/^[A-Za-z0-9_-]{3,40}$/.test(code)) throw new AdminInputError("A test event code is letters and numbers, as shown in Events Manager.");
+    }
+    if (cod && cod !== "created" && cod !== "delivered") throw new AdminInputError("Choose when a pay-on-delivery order counts as a purchase.");
+    await saveSettings(ctx, {
+      meta_pixel_id: meta || null,
+      tiktok_pixel_id: tiktok || null,
+      meta_test_event_code: metaTest || null,
+      tiktok_test_event_code: tiktokTest || null,
+      cod_purchase_event: cod || null,
+    });
+    return "Tracking settings saved.";
   });
 }
 

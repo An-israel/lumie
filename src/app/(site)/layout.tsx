@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import { CartDrawer } from "@/components/cart/cart-drawer";
 import { CartProvider } from "@/components/cart/cart-provider";
+import { Pixels } from "@/components/pixels/pixels";
 import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { JsonLd } from "@/components/site/json-ld";
@@ -16,6 +18,10 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <SiteHeader announcement={settings.announcement} />
       <main id="main">{children}</main>
       <CartDrawer />
+      {/* Reads the URL (route changes), so it streams in after the static shell. */}
+      <Suspense fallback={null}>
+        <Pixels metaPixelId={settings.metaPixelId} tiktokPixelId={settings.tiktokPixelId} />
+      </Suspense>
       <SiteFooter
         whatsappNumber={settings.whatsappNumber}
         businessEmail={settings.businessEmail}

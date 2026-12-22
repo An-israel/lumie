@@ -9,6 +9,7 @@ import { kickJobs } from "@/lib/jobs/kick";
 import { logger } from "@/lib/logger";
 import { callerFingerprint, rateLimit } from "@/lib/rate-limit";
 import { startPayment } from "@/lib/payments/service";
+import { saveAttribution } from "@/lib/pixels/attribution";
 import { isPaystackTestMode } from "@/lib/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { DeliveryOption } from "@/lib/data/types";
@@ -119,6 +120,8 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   }
 
   const result = created as { order_id: string; number: string; existing: boolean };
+  // Before the queue runs: the server-side Purchase needs it (consent only).
+  await saveAttribution(result.order_id);
   const { data: order } = await db.from("orders").select("access_token").eq("id", result.order_id).single();
 
   // Stock just changed: refresh the cached product pages immediately.

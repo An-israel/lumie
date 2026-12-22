@@ -8,6 +8,7 @@ import { DeliveryChecker } from "@/components/site/delivery-checker";
 import { Fact, Placeholder } from "@/components/site/fact";
 import { FanIllustration } from "@/components/site/fan-illustration";
 import { JsonLd } from "@/components/site/json-ld";
+import { TrackOnView } from "@/components/pixels/track-on-view";
 import { Prose } from "@/components/site/prose";
 import { WhatsAppButton, WhatsAppLink } from "@/components/site/whatsapp-button";
 import { renderMarkdown } from "@/lib/content";
@@ -112,6 +113,11 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
               <DeliveryChecker options={options} />
             </div>
 
+            <TrackOnView
+              event="ViewContent"
+              items={[{ id: product.id, name: product.name, quantity: 1, priceKobo: product.price_kobo }]}
+              valueKobo={product.price_kobo}
+            />
             {/* 4. Order now and WhatsApp */}
             <div className="mt-6 flex flex-col gap-3">
               {orderable ? (

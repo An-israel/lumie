@@ -114,6 +114,9 @@ export async function getPublicSettings(): Promise<PublicSettings> {
       "hero_video_mp4",
       "hero_video_webm",
       "hero_poster",
+      "meta_pixel_id",
+      "tiktok_pixel_id",
+      "cod_purchase_event",
     ]);
   if (error) throw new Error(`settings: ${error.message}`);
   const map = new Map((data ?? []).map((row) => [row.key as string, row.value as unknown]));
@@ -130,5 +133,8 @@ export async function getPublicSettings(): Promise<PublicSettings> {
     heroVideoMp4: text("hero_video_mp4"),
     heroVideoWebm: text("hero_video_webm"),
     heroPoster: text("hero_poster"),
+    metaPixelId: text("meta_pixel_id"),
+    tiktokPixelId: text("tiktok_pixel_id"),
+    codPurchaseEvent: ((v) => (v === "created" || v === "delivered" ? v : null))(text("cod_purchase_event")),
   };
 }

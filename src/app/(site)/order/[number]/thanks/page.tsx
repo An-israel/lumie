@@ -4,11 +4,13 @@ import { Suspense } from "react";
 import { PayAgainButton } from "@/components/checkout/pay-again-button";
 import { ReorderButton } from "@/components/checkout/reorder-button";
 import { PaymentStatusRefresher } from "@/components/checkout/payment-status-refresher";
+import { TrackOnView } from "@/components/pixels/track-on-view";
 import { WhatsAppLink } from "@/components/site/whatsapp-button";
 import { getPublicSettings } from "@/lib/data/catalog";
 import { formatNaira } from "@/lib/money";
 import { getOrderForCustomer, type CustomerOrder } from "@/lib/orders/customer";
 import { peekPaymentStatus } from "@/lib/payments/service";
+import { purchaseEventId } from "@/lib/pixels/shared";
 
 const lagosTime = new Intl.DateTimeFormat("en-NG", { timeStyle: "short", timeZone: "Africa/Lagos" });
 
@@ -60,9 +62,21 @@ async function OrderThanks({ params, searchParams }: Pick<PageProps<"/order/[num
   const payment = await paymentView(order, reference, query.returned === "1");
   const areaLabel = order.areaName ? `${order.areaName} (${order.zoneName})` : order.areaUnlisted;
   const whatsappMessage = `Hi Lumie, about my order ${order.number}.`;
+  // Purchase for the ads: paid online, or pay on delivery when the owner chose
+  // "when placed". Same event id as the server-side copy, so it counts once.
+  const isPurchase = payment === "paid" || (payment === "cod" && settings.codPurchaseEvent === "created");
 
   return (
     <div>
+      {isPurchase && (
+        <TrackOnView
+          event="Purchase"
+          items={order.items.map((item) => ({ id: item.productId, name: item.name, quantity: item.quantity, priceKobo: item.unitPriceKobo }))}
+          valueKobo={order.totalKobo}
+          eventId={purchaseEventId(order.number)}
+          onceKey={`lumie_purchase_${order.number}`}
+        />
+      )}
       {payment === "cod" || payment === "paid" || payment === "confirming" ? (
         <>
           <p className="text-center text-5xl" aria-hidden="true">✓</p>

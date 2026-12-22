@@ -12,8 +12,9 @@ export async function addFanToCart(page: Page) {
   await expect(page.getByRole("dialog", { name: "Your cart" }).getByRole("link", { name: "Checkout" })).toBeVisible();
 }
 
-export async function fillCheckout(page: Page, opts: { phone: string; area?: string; unlisted?: string; email?: string }) {
-  await page.goto("/checkout");
+export async function fillCheckout(page: Page, opts: { phone: string; area?: string; unlisted?: string; email?: string; stay?: boolean }) {
+  // stay: already on /checkout (reached by a client-side link), keep the page.
+  if (!opts.stay) await page.goto("/checkout");
   await page.getByLabel("Full name").fill("Ada Test");
   await page.getByLabel("Phone number").fill(opts.phone);
   if (opts.email) await page.getByLabel(/^Email/).fill(opts.email);

@@ -147,6 +147,9 @@ select vault.create_secret('<the same value as CRON_SECRET in Vercel>', 'lumie_c
 Failed jobs retry with backoff and, after 8 attempts, move to
 `dead_letter_jobs` for the admin to retry.
 
+A nightly database job (00:15 UTC) rolls up the funnel counts and deletes
+raw funnel events after 90 days and ad-matching data after 30 days.
+
 ## Admin setup (`/admin`)
 
 Supabase settings to change in the dashboard of the Lumie project (the
@@ -181,3 +184,51 @@ confirmations, dispatch, cash collection and stock counts, and cannot change
 prices, fees, content or settings. The database enforces this too (row-level
 security, an owner check on every admin function, and two-factor required
 for owner powers), and every change is written to the audit log.
+
+## Ads tracking setup (Meta and TikTok)
+
+Nothing is tracked until you add the IDs, and then only for visitors who tap
+**Accept** on the cookie banner (Nigeria Data Protection Act 2023). With no
+pixel ID set, the banner doesn't appear.
+
+You create the accounts; nothing here signs you up for anything.
+
+**Meta**
+1. In [Events Manager](https://business.facebook.com/events_manager), create a
+   **Web** data source (pixel) for the store. Copy its **Pixel ID** (digits).
+2. In the pixel's **Settings → Conversions API → Generate access token**.
+   This token is secret.
+3. Vercel → Project → Settings → Environment Variables:
+   `META_CAPI_ACCESS_TOKEN` = the token (Production only). Redeploy.
+4. `/admin/settings` → **Ads tracking**: paste the Pixel ID.
+
+**TikTok**
+1. In TikTok Ads Manager → **Tools → Events → Web events**, create a pixel
+   with **Events API** (manual setup). Copy the **Pixel ID** (letters and digits).
+2. In the pixel's **Settings → Events API → Generate access token**. Secret.
+3. Vercel: `TIKTOK_EVENTS_ACCESS_TOKEN` = the token. Redeploy.
+4. `/admin/settings` → **Ads tracking**: paste the Pixel ID.
+
+**Choose when pay on delivery counts as a Purchase** (same page): when the
+order is placed, or when it's delivered. Until you choose, pay-on-delivery
+orders send no Purchase. Online payments always count when Paystack confirms
+them.
+
+**Check it works** (and screenshot it for the handover):
+1. Meta: Events Manager → your pixel → **Test events**. Copy the test code
+   into **Meta test event code** in `/admin/settings`, open the store in the
+   browser Meta shows you, accept cookies, and go product → cart → checkout →
+   order. You should see PageView, ViewContent, AddToCart, InitiateCheckout,
+   AddPaymentInfo and Purchase, with the Purchase marked as received from
+   both browser and server and **deduplicated**.
+2. TikTok: Events Manager → your pixel → **Test events**, same steps with
+   the **TikTok test event code**. The Pixel Helper extension shows the
+   browser events. TikTok calls Purchase "CompletePayment".
+3. Clear both test codes afterwards, or test events keep going to the test tab.
+
+What is sent: browser events carry no personal data. The server-side
+Purchase carries the order value, products, a hashed (SHA-256) email and
+phone, IP address, browser type and the platforms' own cookies, only for
+customers who accepted. That data is kept 30 days, then deleted. Both
+copies of a Purchase share one event id (`purchase-<order number>`), so
+each platform counts it once.

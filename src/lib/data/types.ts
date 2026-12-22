@@ -51,4 +51,8 @@ export type PublicSettings = {
   heroVideoMp4: string | null;
   heroVideoWebm: string | null;
   heroPoster: string | null;
+  metaPixelId: string | null;
+  tiktokPixelId: string | null;
+  /** When a pay-on-delivery order counts as a Purchase for ads; null = not chosen. */
+  codPurchaseEvent: "created" | "delivered" | null;
 };

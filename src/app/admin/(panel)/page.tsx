@@ -14,10 +14,22 @@ type Overview = {
   low_stock: { id: string; name: string; available: number; threshold: number }[];
 };
 
+const FUNNEL = [
+  { step: "home", label: "Home" },
+  { step: "product", label: "Product page" },
+  { step: "cart", label: "Cart" },
+  { step: "checkout", label: "Checkout" },
+  { step: "order", label: "Order placed" },
+] as const;
+
 export default async function OverviewPage() {
   const session = await requireStaff();
   const supabase = await supabaseServer();
-  const { data, error } = await supabase.rpc("admin_overview");
+  const [{ data, error }, { data: funnelData }] = await Promise.all([
+    supabase.rpc("admin_overview"),
+    supabase.rpc("admin_funnel", { p_days: 7 }),
+  ]);
+  const funnel = (funnelData ?? {}) as Partial<Record<(typeof FUNNEL)[number]["step"], number>>;
   if (error || !data) return <Card><p>Couldn&apos;t load the overview. Reload the page.</p></Card>;
   const o = data as Overview;
   return (
@@ -47,6 +59,22 @@ export default async function OverviewPage() {
           {o.open_flags > 0 && <Link href="/admin/payments#flags">Review {session.role === "owner" ? "and resolve" : ""}</Link>}
         </Card>
       </div>
+      <Card title="Shop funnel (last 7 days, visitors)">
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="funnel">
+          {FUNNEL.map((f, i) => {
+            const count = funnel[f.step] ?? 0;
+            const previous = i > 0 ? (funnel[FUNNEL[i - 1].step] ?? 0) : 0;
+            return (
+              <li key={f.step} className="rounded-lg bg-mist p-3">
+                <span className="block text-sm text-muted">{f.label}</span>
+                <span className="text-xl font-extrabold" data-step={f.step}>{count}</span>
+                {i > 0 && previous > 0 && <span className="block text-xs text-muted">{Math.round((count / previous) * 100)}% of previous step</span>}
+              </li>
+            );
+          })}
+        </ol>
+        <p className="mt-2 text-xs text-muted">Counted per browser tab, without personal data. Today&apos;s numbers update as visitors arrive.</p>
+      </Card>
       <Card title="Low stock">
         {o.low_stock.length === 0 ? (
           <p className="text-muted">Nothing below its alert level.</p>

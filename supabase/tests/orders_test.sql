@@ -417,5 +417,34 @@ begin
 end;
 $$;
 
-select 'ALL DATABASE TESTS PASSED' as result;
+-- Step 9: funnel and attribution retention.
+do $$
+declare
+  staff_id uuid := (select id from public.profiles where role = 'staff' limit 1);
+  oid uuid := (select id from public.orders limit 1);
+  f jsonb;
+begin
+  insert into public.metrics_events (step, session_hash, created_at) values
+    ('home', repeat('a', 32), now()), ('home', repeat('a', 32), now()), ('home', repeat('b', 32), now()),
+    ('product', repeat('a', 32), now()),
+    ('home', repeat('c', 32), now() - interval '2 days');
+  perform public.rollup_metrics((now() - interval '2 days')::date);
+  perform set_config('request.jwt.claim.sub', staff_id::text, true);
+  f := public.admin_funnel(7);
+  perform pg_temp.assert((f ->> 'home')::int = 3, 'funnel: 2 visitors today + 1 rolled up');
+  perform pg_temp.assert((f ->> 'product')::int = 1, 'funnel: product step');
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform pg_temp.expect_error('select public.admin_funnel(7)', 'not_allowed');
+
+  insert into public.order_attribution (order_id, fbp, created_at) values (oid, 'fb.1.1.1', now() - interval '31 days');
+  perform public.rollup_metrics();
+  perform pg_temp.assert(not exists (select 1 from public.order_attribution where order_id = oid), 'old attribution purged');
+  perform pg_temp.assert(not exists (select 1 from public.feature_flags where key = 'consent_banner'), 'consent is not a switch');
+  update public.settings set value = null where key = 'meta_pixel_id';
+  perform pg_temp.assert((select value from public.settings where key = 'meta_pixel_id') = 'null'::jsonb, 'clearing a setting stores JSON null');
+end;
+$$;
+
 rollback;
+
+select 'ALL DATABASE TESTS PASSED' as result;

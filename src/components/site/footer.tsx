@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CookieSettingsButton } from "@/components/pixels/pixels";
 import { Fact } from "./fact";
 import { WhatsAppLink } from "./whatsapp-button";
 import { formatNigerianPhone } from "@/lib/phone";
@@ -62,6 +63,9 @@ export function SiteFooter({
                 </Link>
               </li>
             ))}
+            <li>
+              <CookieSettingsButton />
+            </li>
           </ul>
         </nav>
       </div>

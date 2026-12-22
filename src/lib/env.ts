@@ -19,6 +19,11 @@ const serverSchema = z.object({
   RESEND_API_BASE_URL: z.url().optional(),
   META_CAPI_ACCESS_TOKEN: z.string().optional(),
   TIKTOK_EVENTS_ACCESS_TOKEN: z.string().optional(),
+  // Graph API version for the Conversions API (check Meta's changelog yearly).
+  META_GRAPH_API_VERSION: z.string().regex(/^v\d+\.\d+$/).default("v23.0"),
+  // Only for CI's stand-in ad APIs; accepted only on 127.0.0.1 or localhost.
+  META_API_BASE_URL: z.url().optional(),
+  TIKTOK_API_BASE_URL: z.url().optional(),
   CRON_SECRET: z.string().min(16).optional(),
   SESSION_HASH_SALT: z.string().min(16).optional(),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),

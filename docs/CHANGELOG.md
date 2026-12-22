@@ -5,6 +5,32 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 9: Pixels (2026-12-22)
+
+- Cookie banner (Accept / No thanks) shown only when a pixel ID is set;
+  choice kept in a first-party cookie for 180 days and changeable from the
+  footer. Turning ad cookies off removes the ad cookies and reloads.
+- Meta Pixel and TikTok Pixel load only after Accept and after the page is
+  idle, so they never slow the first paint. Events: PageView (once per page,
+  Meta's automatic SPA page views off), ViewContent, AddToCart,
+  InitiateCheckout, AddPaymentInfo, Purchase (TikTok: CompletePayment).
+  Events from before the choice wait in memory and are sent only on Accept.
+- Server-side Purchase through the Meta Conversions API and TikTok Events
+  API, from the queue, once per order and platform (dedupe key), with the
+  same event id as the browser (`purchase-<order number>`). Hashed email
+  and phone; sent only for customers who accepted. Online orders count when
+  Paystack confirms payment; pay on delivery when placed or when delivered,
+  as the owner chooses in `/admin/settings` (nothing until chosen).
+- Ad-matching data (`order_attribution`) is service-role only and deleted
+  after 30 days.
+- Funnel (home → product → cart → checkout → order) recorded per browser
+  tab without personal data, rolled up nightly, shown on the admin overview.
+- Admin settings: Ads tracking card (pixel IDs, the pay-on-delivery rule,
+  Events Manager test codes, token status).
+- Privacy policy describes the server-side Purchase.
+- Fixed: clearing a setting in the admin (an empty field) failed with a
+  database error; it is now stored as "not set".
+
 ### Step 8: Admin (2026-12-22)
 
 - `/admin` with Supabase Auth: email and password, no public sign-up,

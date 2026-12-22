@@ -2,19 +2,25 @@ import "server-only";
 import { logger } from "@/lib/logger";
 import { handleDomainEvent, handleEmailJob, type EmailJob } from "@/lib/email/events";
 import { verifyAndRecord } from "@/lib/payments/service";
+import { handlePixelJob, queuePixelJobs, type PixelJob } from "@/lib/pixels/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type Job = { id: number; type: string; payload: Record<string, unknown>; attempts: number };
 type Handler = (job: Job) => Promise<void>;
 
-// Only job types listed here are claimed; others (pixels) wait for the
-// release that adds their handler instead of failing.
+// Only job types listed here are claimed; a type added by a newer release
+// waits for that release instead of failing.
 const HANDLERS: Record<string, Handler> = {
   "paystack.verify": async (job) => {
     const outcome = await verifyAndRecord(String(job.payload.reference));
     if (outcome === "pending") throw new Error("payment still pending at Paystack");
   },
-  domain_event: async (job) => handleDomainEvent(Number(job.payload.event_id)),
+  domain_event: async (job) => {
+    // Both steps are idempotent (dedupe keys), so a retry never sends twice.
+    await queuePixelJobs(Number(job.payload.event_id));
+    await handleDomainEvent(Number(job.payload.event_id));
+  },
+  "pixels.purchase": async (job) => handlePixelJob(job.payload as unknown as PixelJob),
   "email.send": async (job) => handleEmailJob(job.payload as unknown as EmailJob),
   "email.contact_message": async (job) =>
     handleEmailJob({ template: "owner_contact_message", to: "owner", message_id: String(job.payload.message_id) }),

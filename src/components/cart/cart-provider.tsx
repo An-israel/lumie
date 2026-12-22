@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import { MAX_QUANTITY, type CartLine } from "@/lib/cart/pricing";
 import { cartStore } from "@/lib/cart/storage";
+import { trackPixel } from "@/lib/pixels/client";
+import { recordStep } from "@/lib/pixels/funnel";
 
 type CartContextValue = {
   lines: CartLine[];
@@ -32,7 +34,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
           )
         : [...current, { productId, quantity }],
     );
-    if (options.open !== false) setOpen(true);
+    trackPixel("AddToCart", [{ id: productId, quantity }]);
+    if (options.open !== false) {
+      setOpen(true);
+      recordStep("cart");
+    }
   }, []);
 
   const setQuantity = useCallback((productId: string, quantity: number) => {
@@ -57,7 +63,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       remove,
       clear: () => cartStore.set([]),
       isOpen,
-      open: () => setOpen(true),
+      open: () => {
+        setOpen(true);
+        recordStep("cart");
+      },
       close: () => setOpen(false),
     }),
     [lines, add, setQuantity, remove, isOpen],
