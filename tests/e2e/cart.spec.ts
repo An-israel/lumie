@@ -22,7 +22,7 @@ test("home → product → add to cart → bundle add and remove → persists af
   await page.getByRole("link", { name: "Order now" }).first().click();
   await expect(page).toHaveURL(new RegExp(`/fan/${FAN}`));
 
-  await page.locator("#order").getByRole("button", { name: "Order now" }).click();
+  await page.locator("#main #order").getByRole("button", { name: "Order now" }).click();
   const cart = page.getByRole("dialog", { name: "Your cart" });
   await expect(cart).toBeVisible();
   await expect(cart.getByText("₦12,345").first()).toBeVisible();
@@ -51,7 +51,7 @@ test("home → product → add to cart → bundle add and remove → persists af
 
 test("the server re-validates price and stock every time the cart is shown", async ({ page }) => {
   await page.goto(`/fan/${FAN}`);
-  await page.locator("#order").getByRole("button", { name: "Order now" }).click();
+  await page.locator("#main #order").getByRole("button", { name: "Order now" }).click();
   await expect(page.getByRole("dialog", { name: "Your cart" }).getByText("₦12,345").first()).toBeVisible();
 
   // Price changed by the owner: the cart page shows the new price.
