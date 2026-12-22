@@ -158,7 +158,7 @@ test("track an order with the right phone, and see nothing with the wrong one", 
 
   await page.getByLabel("Phone number you ordered with").fill("0803 999 9999");
   await page.getByRole("button", { name: "Track order" }).click();
-  await expect(page.getByRole("alert")).toContainText("No order matches");
+  await expect(page.locator("main [role=alert]")).toContainText("No order matches");
   await expect(page.getByText("Ada Test")).toHaveCount(0);
 });
 
