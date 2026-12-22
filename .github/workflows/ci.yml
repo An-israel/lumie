@@ -93,7 +93,10 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "
             update public.products set price_kobo = 1234500, stock_on_hand = 25 where slug = 'rechargeable-table-fan';
-            update public.products set price_kobo = 600000, bundle_price_kobo = 500000, stock_on_hand = 25 where slug = 'handheld-fan';"
+            update public.products set price_kobo = 600000, bundle_price_kobo = 500000, stock_on_hand = 25 where slug = 'handheld-fan';
+            -- Ibadan active with a test fee and pay on delivery wrongly switched on,
+            -- to prove checkout still never offers pay on delivery outside Lagos.
+            update public.delivery_zones set is_active = true, fee_kobo = 600000, cod_allowed = true where name = 'Ibadan';"
           # Fresh build: cached data from the preview build must not be reused.
           rm -rf .next
           npm run build

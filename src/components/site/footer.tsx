@@ -4,6 +4,7 @@ import { WhatsAppLink } from "./whatsapp-button";
 import { formatNigerianPhone } from "@/lib/phone";
 
 const POLICIES = [
+  { href: "/track", label: "Track my order" },
   { href: "/delivery", label: "Delivery" },
   { href: "/returns", label: "Returns" },
   { href: "/refunds", label: "Refunds" },

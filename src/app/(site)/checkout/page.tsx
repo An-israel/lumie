@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { CheckoutClient } from "@/components/checkout/checkout-client";
+import { getDeliveryOptions } from "@/lib/data/catalog";
 
-// Temporary page: checkout (area picker, pay on delivery, Paystack) is built
-// in step 5.
 export const metadata: Metadata = { title: "Checkout", robots: { index: false } };
 
-export default function CheckoutPage() {
+export default async function CheckoutPage() {
+  const options = await getDeliveryOptions();
   return (
-    <div className="mx-auto max-w-xl px-4 py-20 text-center">
+    <div className="mx-auto max-w-2xl px-4 py-8">
       <h1 className="text-3xl font-extrabold">Checkout</h1>
-      <p className="mt-3 text-muted">Checkout is being built in the next step.</p>
-      <Link href="/cart" className="mt-6 inline-block font-semibold">Back to cart</Link>
+      <p className="mt-1 text-muted">No account needed. We confirm every order on WhatsApp before dispatch.</p>
+      <div className="mt-6">
+        <CheckoutClient options={options} />
+      </div>
     </div>
   );
 }
