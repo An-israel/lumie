@@ -46,3 +46,24 @@ describe("order status flow", () => {
     expect(customerStage("cancelled_no_response")).toBe("Cancelled");
   });
 });
+
+import { confirmationMessage } from "@/lib/orders/whatsapp-confirm";
+
+describe("WhatsApp confirmation message", () => {
+  it("follows the brief's wording", () => {
+    expect(
+      confirmationMessage({
+        customerName: "Ada Test",
+        number: "LUM-000123",
+        items: [{ name: "Rechargeable fan", quantity: 1 }, { name: "Handheld fan", quantity: 1 }],
+        areaLabel: "Lekki Phase 1",
+        deliveryFeeKobo: 150_000,
+        totalKobo: 4_150_000,
+        paymentMethod: "cod",
+        paid: false,
+      }),
+    ).toBe(
+      "Hi Ada, this is Lumie. Please confirm your order LUM-000123: 1 × Rechargeable fan, 1 × Handheld fan, delivery to Lekki Phase 1 (₦1,500), total ₦41,500, pay on delivery. Reply YES to confirm.",
+    );
+  });
+});
