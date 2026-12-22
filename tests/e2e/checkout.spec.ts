@@ -1,5 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
+import { addFanToCart, fillCheckout, naira, ordersForPhone, placeOrderOk } from "./flows";
 import { TEST_PRICES, db, resetRateLimits, setProduct } from "./helpers";
 
 const FAN = "rechargeable-table-fan";
@@ -13,48 +14,6 @@ const LAGOS_ZONES = [
   { area: "Ikorodu", fee: 350_000 },
   { area: "Badagry", fee: 500_000 },
 ];
-
-const naira = (kobo: number) => `₦${Math.round(kobo / 100).toLocaleString("en-NG")}`;
-
-async function addFanToCart(page: Page) {
-  await page.goto(`/fan/${FAN}`);
-  await page.locator("#order").getByRole("button", { name: "Order now" }).click();
-  await expect(page.getByRole("dialog", { name: "Your cart" }).getByRole("link", { name: "Checkout" })).toBeVisible();
-}
-
-async function fillCheckout(page: Page, opts: { phone: string; area?: string; unlisted?: string }) {
-  await page.goto("/checkout");
-  await page.getByLabel("Full name").fill("Ada Test");
-  await page.getByLabel("Phone number").fill(opts.phone);
-  if (opts.unlisted) {
-    await page.getByLabel("My area isn't listed").check();
-    await page.getByLabel("Your area").fill(opts.unlisted);
-  } else if (opts.area) {
-    await page.getByRole("searchbox").fill(opts.area);
-    await page.getByLabel(opts.area, { exact: true }).check();
-  }
-  await page.getByLabel("Street address").fill("12 Test Street");
-  await page.getByLabel(/Nearest landmark/).fill("Near the market");
-}
-
-/** Place the order and fail with the on-screen error message if it doesn't go through. */
-async function placeOrderOk(page: Page, how: "click" | "dblclick" = "click") {
-  const button = page.getByRole("button", { name: "Place order" });
-  await (how === "dblclick" ? button.dblclick() : button.click());
-  try {
-    await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 15_000 });
-  } catch {
-    // Our own error messages live inside <main>; Next's route announcer is outside it.
-    const message = await page.locator("main [role=alert]").allTextContents();
-    throw new Error(`Order not placed: ${message.join(" | ") || "no message shown"}`);
-  }
-}
-
-async function ordersForPhone(phone: string) {
-  const { data, error } = await db().from("orders").select("number, status, delivery_fee_kobo, total_kobo, payment_method").eq("phone", phone);
-  if (error) throw new Error(error.message);
-  return data;
-}
 
 test.beforeEach(async () => {
   await resetRateLimits();

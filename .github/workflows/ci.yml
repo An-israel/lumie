@@ -64,6 +64,9 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(jq -r '.ANON_KEY // .anon_key // .PUBLISHABLE_KEY // .publishable_key' /tmp/sb.json)"
             echo "SUPABASE_SERVICE_ROLE_KEY=$(jq -r '.SERVICE_ROLE_KEY // .service_role_key // .SECRET_KEY // .secret_key' /tmp/sb.json)"
             echo "CRON_SECRET=$(openssl rand -hex 24)"
+            # Paystack test key for CI's stand-in Paystack (never a real key).
+            echo "PAYSTACK_SECRET_KEY=sk_test_ci_$(openssl rand -hex 16)"
+            echo "PAYSTACK_API_BASE_URL=http://127.0.0.1:4010"
           } > .env.local
       - name: Preview data (stock only, for the in-stock layout; facts stay placeholders)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "update public.products set stock_on_hand = 25"
@@ -97,7 +100,13 @@ jobs:
             update public.products set price_kobo = 600000, bundle_price_kobo = 500000, stock_on_hand = 25 where slug = 'handheld-fan';
             -- Ibadan active with a test fee and pay on delivery wrongly switched on,
             -- to prove checkout still never offers pay on delivery outside Lagos.
-            update public.delivery_zones set is_active = true, fee_kobo = 600000, cod_allowed = true where name = 'Ibadan';"
+            update public.delivery_zones set is_active = true, fee_kobo = 600000, cod_allowed = true where name = 'Ibadan';
+            update public.feature_flags set enabled = true where key = 'paystack_enabled';"
+          # Paystack sends customers back to the e2e server's address.
+          sed -i 's#^NEXT_PUBLIC_SITE_URL=.*#NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3001#' .env.local
+          # Stand-in Paystack (API, checkout page, signed webhooks).
+          ( set -a; . ./.env.local; set +a
+            WEBHOOK_URL=http://127.0.0.1:3001/api/webhooks/paystack node scripts/mock-paystack/server.mjs > /tmp/mock-paystack.log 2>&1 & )
           # Fresh build: cached data from the preview build must not be reused.
           rm -rf .next
           npm run build
@@ -112,7 +121,7 @@ jobs:
           E2E_BASE_URL=http://127.0.0.1:3001 npx playwright test
       - name: Server log
         if: always()
-        run: tail -n 60 /tmp/next.log /tmp/next-e2e.log || true
+        run: tail -n 60 /tmp/next.log /tmp/next-e2e.log /tmp/mock-paystack.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
