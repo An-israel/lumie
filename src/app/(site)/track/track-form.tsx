@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { PayAgainButton } from "@/components/checkout/pay-again-button";
 import { CUSTOMER_TIMELINE } from "@/lib/orders/status";
 import { trackOrder, type TrackState } from "./actions";
 
@@ -37,6 +38,12 @@ export function TrackForm() {
         {state.status === "found" && (
           <section aria-labelledby="timeline-title">
             <h2 id="timeline-title" className="text-xl font-bold">Order {state.number}</h2>
+            {state.awaitingPayment && (
+              <div className="mt-3 space-y-3 rounded-lg bg-mist p-4">
+                <p className="font-semibold">We haven&apos;t received your payment for this order yet.</p>
+                <PayAgainButton number={state.number} phone={phone} />
+              </div>
+            )}
             {state.stage === "Cancelled" ? (
               <p className="mt-3 rounded-lg bg-mist p-4 font-semibold">This order was cancelled. Chat with us on WhatsApp if you have questions.</p>
             ) : (

@@ -7,6 +7,8 @@ import type { PricedCart } from "@/lib/cart/pricing";
 import { parseDbError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { callerFingerprint, rateLimit } from "@/lib/rate-limit";
+import { startPayment } from "@/lib/payments/service";
+import { isPaystackTestMode } from "@/lib/env";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { DeliveryOption } from "@/lib/data/types";
 import { buildQuote, type Quote } from "./quote";
@@ -27,7 +29,7 @@ async function deliveryOption(areaId: string): Promise<DeliveryOption | null> {
 }
 
 export type QuoteResult =
-  | { ok: true; quote: Quote; cart: PricedCart; paystackEnabled: boolean }
+  | { ok: true; quote: Quote; cart: PricedCart; paystackEnabled: boolean; paystackTestMode: boolean }
   | { ok: false; error: string };
 
 /** Live order summary for the checkout page, calculated on the server. */
@@ -46,11 +48,11 @@ export async function getCheckoutQuote(input: unknown): Promise<QuoteResult> {
   ]);
   if (!cart) return { ok: false, error: "We couldn't load your order summary. Please try again." };
   const quote = buildQuote(cart, areaId === UNLISTED_AREA ? "unlisted" : area, flags);
-  return { ok: true, quote, cart, paystackEnabled: flags.paystackEnabled };
+  return { ok: true, quote, cart, paystackEnabled: flags.paystackEnabled, paystackTestMode: isPaystackTestMode() };
 }
 
 export type PlaceOrderResult =
-  | { ok: true; number: string; key: string }
+  | { ok: true; number: string; key: string; paymentUrl?: string; paymentError?: string }
   | { ok: false; error: string; fieldErrors?: Partial<Record<CheckoutField, string>>; cartChanged?: boolean };
 
 /**
@@ -122,5 +124,14 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   updateTag("products");
 
   logger.info({ order: result.number, existing: result.existing, method: data.paymentMethod }, "order placed");
-  return { ok: true, number: result.number, key: order?.access_token as string };
+  const key = order?.access_token as string;
+
+  if (data.paymentMethod === "paystack") {
+    // Stock is reserved; now send the customer to Paystack. If Paystack is
+    // down, the order is kept and the thank-you page offers a retry.
+    const payment = await startPayment(result.order_id);
+    if (payment.ok) return { ok: true, number: result.number, key, paymentUrl: payment.url };
+    return { ok: true, number: result.number, key, paymentError: payment.message };
+  }
+  return { ok: true, number: result.number, key };
 }

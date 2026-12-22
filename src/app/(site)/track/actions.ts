@@ -13,6 +13,7 @@ export type TrackState =
       status: "found";
       number: string;
       stage: ReturnType<typeof customerStage>;
+      awaitingPayment: boolean;
       events: { stage: ReturnType<typeof customerStage>; at: string }[];
     };
 
@@ -44,5 +45,11 @@ export async function trackOrder(_previous: TrackState, formData: FormData): Pro
     const stage = customerStage(event.to_status);
     if (events.at(-1)?.stage !== stage) events.push({ stage, at: event.at });
   }
-  return { status: "found", number: result.number, stage: customerStage(result.status), events };
+  return {
+    status: "found",
+    number: result.number,
+    stage: customerStage(result.status),
+    awaitingPayment: result.status === "awaiting_payment",
+    events,
+  };
 }

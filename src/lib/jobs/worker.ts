@@ -1,0 +1,42 @@
+import "server-only";
+import { logger } from "@/lib/logger";
+import { verifyAndRecord } from "@/lib/payments/service";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+
+type Job = { id: number; type: string; payload: Record<string, unknown>; attempts: number };
+type Handler = (job: Job) => Promise<void>;
+
+// Only job types listed here are claimed; others (emails, pixels) wait for
+// the release that adds their handler instead of failing.
+const HANDLERS: Record<string, Handler> = {
+  "paystack.verify": async (job) => {
+    const outcome = await verifyAndRecord(String(job.payload.reference));
+    if (outcome === "pending") throw new Error("payment still pending at Paystack");
+  },
+};
+
+/** Claim and run jobs until the batch is empty or the time budget is used. */
+export async function runJobs(budgetMs = 45_000): Promise<{ done: number; failed: number }> {
+  const db = supabaseAdmin();
+  const started = Date.now();
+  let done = 0;
+  let failed = 0;
+  while (Date.now() - started < budgetMs) {
+    const { data, error } = await db.rpc("claim_jobs", { p_batch: 10, p_lease_seconds: 120, p_types: Object.keys(HANDLERS) });
+    if (error) throw new Error(`claim_jobs failed: ${error.message}`);
+    const jobs = (data ?? []) as Job[];
+    if (jobs.length === 0) break;
+    for (const job of jobs) {
+      try {
+        await HANDLERS[job.type](job);
+        await db.rpc("complete_job", { p_id: job.id });
+        done++;
+      } catch (err) {
+        await db.rpc("fail_job", { p_id: job.id, p_error: (err as Error).message });
+        logger.warn({ job: job.id, type: job.type, attempts: job.attempts, err: (err as Error).message }, "job failed");
+        failed++;
+      }
+    }
+  }
+  return { done, failed };
+}

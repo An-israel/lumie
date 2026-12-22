@@ -1,5 +1,6 @@
 import "server-only";
 import { logger } from "@/lib/logger";
+import { paystackConfigured } from "@/lib/paystack/client";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { priceCart, type CartLine, type PricedCart, type PricingProduct } from "./pricing";
 
@@ -33,12 +34,12 @@ export async function repriceCart(lines: CartLine[]): Promise<PricedCart | null>
   return priceCart(lines, pricing, { bundleEnabled: Boolean(flag.data?.enabled) });
 }
 
-/** Feature flags the storefront needs (read live). */
+/** Feature flags the storefront needs (read live). Online payment also needs Paystack keys. */
 export async function storefrontFlags(): Promise<{ codEnabled: boolean; paystackEnabled: boolean }> {
   const { data } = await supabaseAdmin()
     .from("feature_flags")
     .select("key, enabled")
     .in("key", ["cod_enabled", "paystack_enabled"]);
   const map = new Map((data ?? []).map((row) => [row.key, row.enabled]));
-  return { codEnabled: Boolean(map.get("cod_enabled")), paystackEnabled: Boolean(map.get("paystack_enabled")) };
+  return { codEnabled: Boolean(map.get("cod_enabled")), paystackEnabled: Boolean(map.get("paystack_enabled")) && paystackConfigured() };
 }

@@ -180,6 +180,11 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
       if (result.ok) {
         clear();
         clearCheckoutSession();
+        if (result.paymentUrl) {
+          // Paystack's secure checkout page; it sends the customer back to us.
+          window.location.assign(result.paymentUrl);
+          return;
+        }
         router.push(`/order/${result.number}/thanks?key=${result.key}`);
         return;
       }
@@ -358,7 +363,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
           disabled={submitting || !quote?.ok || !quote.cart.canCheckout}
           className="mt-5 min-h-tap w-full rounded-full bg-action px-6 text-lg font-bold text-action-ink disabled:opacity-60"
         >
-          {submitting ? "Placing your order…" : "Place order"}
+          {submitting ? "Placing your order…" : paymentMethod === "paystack" ? "Place order and pay" : "Place order"}
         </button>
         <p className="mt-3 text-center text-sm text-muted">We&apos;ll confirm your order on WhatsApp before dispatch.</p>
       </div>
