@@ -21,3 +21,7 @@ in step 10. Decisions made so far:
 | Order privacy | Sequential order numbers plus a per-order `access_token` for the thank-you page; tracking needs number and phone and returns stages only | orders migration, `src/lib/orders/customer.ts`, `src/app/(site)/track` |
 | Cache freshness | Server actions use `updateTag`; route handlers and jobs use `revalidateTag(tag, { expire: 0 })` via `POST /api/v1/revalidate` so prices, fees and stock are never served stale | `src/lib/checkout/actions.ts`, `src/app/api/v1/revalidate` |
 | Rate limits | Orders 10 per 10 min, quotes and cart checks 120 per min, tracking 10 per min per visitor and 20 per hour per order, contact 5 per hour | `src/lib/rate-limit.ts` and callers |
+| Admin access | Page and action guard (`getAdminState`), RLS with the user's session, owner checks inside `admin_*` functions; owner powers need `aal2` in the JWT | `src/lib/admin/session.ts`, `src/lib/admin/action.ts`, `supabase/migrations/20261222160000_admin.sql` |
+| Admin audit | Table triggers record every product, zone, area, setting, flag, page and FAQ change with the actor; order actions write order events and audit rows | admin migration, `/admin/audit` |
+| Admin concurrency | Every admin edit checks the row `version`; a stale edit is refused with "Someone else edited this" | `src/app/admin/(panel)/**/actions.ts` |
+| CSV safety | Exported cells that start with `= + - @` are prefixed so spreadsheets don't run them | `src/lib/admin/csv.ts` |

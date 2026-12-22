@@ -5,6 +5,31 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 8: Admin (2026-12-22)
+
+- `/admin` with Supabase Auth: email and password, no public sign-up,
+  invite-only staff, password reset, and two-factor (authenticator app)
+  required for the owner. Sign-in is rate limited by visitor and by email.
+- Roles enforced three times: on every page and server action, by row-level
+  security on the signed-in user's session, and inside the database
+  functions. Owner powers need a two-factor session (`aal2`); staff can only
+  change stock counts on products.
+- Sections: overview (today's orders and revenue, confirmations, dispatch,
+  pay-on-delivery cash expected and collected, low stock, failed payments,
+  flags); orders (filters, search, pages, a board view, detail with payment
+  record and timeline; Confirm on WhatsApp with the brief's message, confirm,
+  rider, dispatch, deliver, record cash, cancel with a reason, set the fee
+  for an unlisted area, record a refund); products (stock for staff; text,
+  structured specs, photos, prices, bundle price, alert level, on sale for
+  the owner); delivery zones and areas (confirm dialog, Lagos-only pay on
+  delivery); content (announcement, home line, hero video, policy pages,
+  FAQ); payments (transactions, flags with resolve, refunds, CSV export);
+  customers; messages; settings and switches; staff; audit log; system
+  (health, queue, failed jobs with retry, email log, test-mode banner).
+- Live "New order" notice through Supabase Realtime.
+- Status changes made in the admin send the customer emails from the queue.
+- Owner bootstrap function and setup steps in the README.
+
 ### Step 7: Emails (2026-12-22)
 
 - React Email templates in Lumie's colours, with plain-text versions and a

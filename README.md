@@ -146,3 +146,38 @@ select vault.create_secret('<the same value as CRON_SECRET in Vercel>', 'lumie_c
 
 Failed jobs retry with backoff and, after 8 attempts, move to
 `dead_letter_jobs` for the admin to retry.
+
+## Admin setup (`/admin`)
+
+Supabase settings to change in the dashboard of the Lumie project (the
+local `supabase/config.jsonc` already has them):
+
+1. **Authentication → Sign In / Providers → Email**: turn off
+   **Allow new users to sign up**. Staff are invited from `/admin/staff`.
+   Set **minimum password length** to 10.
+2. **Authentication → Multi-Factor**: turn on **TOTP (authenticator app)**
+   (free on every plan). The owner must use it; staff may.
+3. **Authentication → URL Configuration**: Site URL `https://<domain>`;
+   add `https://<domain>/admin/**` to the redirect URLs.
+4. **Authentication → Emails → Templates**: replace the **Invite user** and
+   **Reset password** templates with `supabase/templates/invite.html` and
+   `supabase/templates/recovery.html` (their links go to
+   `/admin/auth/confirm`, which checks the token on the server).
+   Supabase's built-in mailer sends only a few emails an hour; that is
+   enough for inviting a handful of staff. (Sending these through Resend
+   is possible later, with your approval.)
+
+Create the first owner, once:
+
+1. **Authentication → Users → Add user**: your email and a strong password,
+   with **Auto Confirm User** ticked.
+2. In the **SQL editor**: `select public.bootstrap_owner('<your email>', '<your name>');`
+   (it refuses if an owner already exists).
+3. Sign in at `/admin/login`, scan the QR code with an authenticator app
+   and enter the code.
+
+Roles: the **owner** can do everything; **staff** handle orders,
+confirmations, dispatch, cash collection and stock counts, and cannot change
+prices, fees, content or settings. The database enforces this too (row-level
+security, an owner check on every admin function, and two-factor required
+for owner powers), and every change is written to the audit log.
