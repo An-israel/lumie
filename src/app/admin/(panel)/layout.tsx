@@ -21,8 +21,9 @@ async function Shell({ children }: { children: React.ReactNode }) {
           <form action={signOut}><button type="submit" className="underline">Sign out</button></form>
         </div>
       </header>
-      <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 lg:grid-cols-[13rem_1fr]">
-        <aside className="lg:sticky lg:top-4 lg:self-start">
+      {/* minmax(0,…) and min-w-0 stop the scrolling nav from widening the page on phones. */}
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-4 px-4 py-4 lg:grid-cols-[13rem_minmax(0,1fr)]">
+        <aside className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           <AdminNav isOwner={session.role === "owner"} />
         </aside>
         <main id="main" className="min-w-0">{children}</main>

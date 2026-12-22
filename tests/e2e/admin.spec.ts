@@ -1,5 +1,5 @@
 import { devices, type Browser, type Page } from "@playwright/test";
-import { OWNER_EMAIL, STAFF_EMAIL, enrollOwnerTotp, ensureAdmin, signIn } from "./admin-helpers";
+import { OWNER_EMAIL, STAFF_EMAIL, enrollOwnerTotp, ensureAdmin, expectNoSidewaysScroll, signIn } from "./admin-helpers";
 import { expect, test } from "./fixtures";
 import { FAN, addFanToCart, fillCheckout, ordersForPhone, placeOrderOk } from "./flows";
 import { TEST_PRICES, db, expireCache, resetRateLimits, setProduct } from "./helpers";
@@ -65,6 +65,7 @@ test("staff confirm, dispatch, deliver and record cash; the customer is emailed"
   await page.goto(`/admin/orders?q=${order.number}`);
   await page.getByRole("link", { name: order.number }).first().click();
   await expect(page.getByRole("heading", { name: order.number })).toBeVisible();
+  await expectNoSidewaysScroll(page);
 
   // The WhatsApp message follows the brief's wording, to the customer's number.
   await expect(page.getByTestId("wa-message")).toHaveText(
@@ -164,6 +165,11 @@ test.describe.serial("owner", () => {
     await enrollOwnerTotp(owner);
     await expect(owner.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Settings" })).toBeVisible();
     await expect(owner.getByText("TEST MODE: Paystack test keys, no real money.")).toBeVisible();
+    for (const path of ["/admin", "/admin/orders", "/admin/orders?view=board", "/admin/products", "/admin/zones", "/admin/content", "/admin/payments", "/admin/settings", "/admin/staff", "/admin/audit", "/admin/system"]) {
+      await owner.goto(path);
+      await expect(owner.getByRole("heading", { level: 1 })).toBeVisible();
+      await expectNoSidewaysScroll(owner);
+    }
   });
 
   test("owner changes a delivery fee with confirmation, and it is audited", async () => {

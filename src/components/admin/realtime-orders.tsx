@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 
-/** Live "new order" notice for the admin (Supabase Realtime, RLS applies). */
+/**
+ * Live "new order" notice for the admin (Supabase Realtime, RLS applies).
+ * Only new orders refresh the page, so forms being filled in aren't disturbed.
+ */
 export function RealtimeOrders() {
   const router = useRouter();
   const [latest, setLatest] = useState<{ id: string; number: string } | null>(null);
@@ -18,7 +21,6 @@ export function RealtimeOrders() {
         setLatest({ id: row.id, number: row.number });
         router.refresh();
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "orders" }, () => router.refresh())
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

@@ -31,6 +31,14 @@ export async function signIn(page: Page, email: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(ADMIN_PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
+  // Wait for the sign-in to finish (cookies set) before going anywhere else.
+  await expect(page).not.toHaveURL(/\/admin\/login/, { timeout: 15_000 });
+}
+
+/** Admin pages must fit a phone screen: no sideways scrolling of the whole page. */
+export async function expectNoSidewaysScroll(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow, "page is wider than the screen").toBeLessThanOrEqual(0);
 }
 
 function base32(secret: string): Buffer {
