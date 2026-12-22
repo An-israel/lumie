@@ -97,6 +97,8 @@ jobs:
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "
             update public.products set price_kobo = 1234500, stock_on_hand = 25 where slug = 'rechargeable-table-fan';
             update public.products set price_kobo = 600000, bundle_price_kobo = 500000, stock_on_hand = 25 where slug = 'handheld-fan';"
+          # Fresh build: cached data from the preview build must not be reused.
+          rm -rf .next
           npm run build
           npx next start -H 127.0.0.1 -p 3000 > /tmp/next-e2e.log 2>&1 &
           for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/api/health/live && break; sleep 1; done
