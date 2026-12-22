@@ -241,9 +241,9 @@ test.describe.serial("owner", () => {
     await owner.goto("/admin/settings");
     await expect(owner.getByLabel("Owner alert email")).toHaveValue("owner@example.test");
     await owner.goto("/admin/system");
-    await expect(owner.getByText("Test keys")).toBeVisible();
+    await expect(owner.getByText("Test keys", { exact: true })).toBeVisible();
     await expect(owner.getByRole("heading", { name: "Email log (latest 50)" })).toBeVisible();
     await owner.goto("/admin/staff");
-    await expect(owner.getByText(STAFF_EMAIL)).toBeVisible();
+    await expect(owner.getByText(STAFF_EMAIL).first()).toBeVisible();
   });
 });
