@@ -98,3 +98,51 @@ How payments are recorded:
   twice) become `reconciliation_flags` for the admin.
 - CI runs the whole flow against a stand-in Paystack
   (`scripts/mock-paystack`); real test keys are the final check.
+
+## Resend setup (emails)
+
+You create the Resend account; the code never does.
+
+1. Sign up at resend.com. **Domains → Add domain**: use a sending
+   subdomain of the Lumie domain, for example `mail.<domain>` (keeps the
+   main domain's reputation separate), region closest to you.
+2. Add the DNS records Resend shows at your domain registrar. They look
+   like this, but **copy the exact names and values from Resend**: the
+   DKIM key is unique to your account and the region changes the host.
+
+   | Type | Name (host) | Value | Purpose |
+   |---|---|---|---|
+   | TXT | `resend._domainkey.mail` | `p=MIGfMA0…` (from Resend) | DKIM: proves the email is yours |
+   | MX | `send.mail` | `feedback-smtp.<region>.amazonses.com`, priority 10 | Bounce handling (Resend's SPF domain) |
+   | TXT | `send.mail` | `v=spf1 include:amazonses.com ~all` | SPF: allows Resend to send |
+   | TXT | `_dmarc` | `v=DMARC1; p=none; rua=mailto:<your-email>` | DMARC: start with `p=none`, move to `p=quarantine` after two clean weeks |
+
+   Wait for Resend to show the domain as **Verified** (minutes to a few
+   hours).
+3. **API Keys → Create**: permission "Sending access", restricted to that
+   domain. Put it in Vercel as `RESEND_API_KEY` (server-only).
+4. **Webhooks → Add endpoint**: `https://<domain>/api/webhooks/resend`,
+   events `email.delivered`, `email.bounced`, `email.complained`,
+   `email.delivery_delayed`. Copy the signing secret (`whsec_…`) into
+   Vercel as `RESEND_WEBHOOK_SECRET`.
+5. In the admin settings set `email_sender` (for example
+   `orders@mail.<domain>`), `owner_alert_email` (where owner alerts go)
+   and `business_email` (customers' replies go here).
+
+Until the key and sender are set, emails are logged as **skipped** and
+nothing else is affected.
+
+## Background worker schedule
+
+Emails and payment re-checks run from the `jobs` queue. The app runs the
+queue straight after each request that adds to it; the safety net is a
+database job (pg_cron + pg_net) that calls `/api/cron/jobs` every minute.
+It needs two secrets in Supabase (SQL editor, once per project):
+
+```sql
+select vault.create_secret('https://<domain>', 'lumie_site_url');
+select vault.create_secret('<the same value as CRON_SECRET in Vercel>', 'lumie_cron_secret');
+```
+
+Failed jobs retry with backoff and, after 8 attempts, move to
+`dead_letter_jobs` for the admin to retry.

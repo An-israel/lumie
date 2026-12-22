@@ -5,6 +5,30 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 7: Emails (2026-12-22)
+
+- React Email templates in Lumie's colours, with plain-text versions and a
+  WhatsApp link in every one: order received (with "We'll confirm your
+  order on WhatsApp before dispatch."), payment received, confirmed,
+  dispatched (rider name and phone), delivered, cancelled (refund note
+  only when prepaid), payment not completed (order again), owner new
+  order, low stock, contact message, payment problem, daily summary.
+- Sent only from the queue: domain events become email jobs, sent at most
+  once per event (email_log dedupe key plus Resend Idempotency-Key),
+  retried with backoff, then dead letter. A failed email never affects an
+  order.
+- Worker runs right after the request that queued the work and every
+  minute from the database (pg_cron + pg_net, secrets in Supabase Vault).
+- Resend webhooks (Svix signature): delivered, bounced, complained,
+  delayed; hard bounces and complaints are suppressed.
+- Low-stock alert when available stock crosses the product's threshold.
+- Owner alerts about a customer open a WhatsApp chat with that customer.
+- Daily summary built but off (`daily_summary_email`) until the owner
+  decides.
+- Delivery time appears in emails only once the owner has set it.
+- CI: stand-in Resend, email previews with screenshots, 6 new end-to-end
+  tests.
+
 ### Step 6: Paystack (2026-12-22)
 
 - "Place order and pay": stock reserved, attempt `LUM-000123-N`,
