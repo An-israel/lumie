@@ -14,7 +14,7 @@ const email = (value: string, label: string) => {
 };
 
 export async function saveBusiness(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const name = text(form, "business_name", 80);
     if (name.length < 2) throw new AdminInputError("Enter the business name.");
     const whatsappRaw = text(form, "whatsapp_number", 30);
@@ -24,7 +24,7 @@ export async function saveBusiness(_state: ActionResult, form: FormData): Promis
     const senderRaw = text(form, "email_sender", 160);
     const senderAddress = senderRaw.match(/<([^>]+)>$/)?.[1] ?? senderRaw;
     if (senderRaw) email(senderAddress, "Email sender");
-    await saveSettings({
+    await saveSettings(ctx, {
       business_name: name,
       whatsapp_number: whatsapp,
       business_email: email(text(form, "business_email", 160), "Business email"),
@@ -37,7 +37,7 @@ export async function saveBusiness(_state: ActionResult, form: FormData): Promis
 }
 
 export async function saveIntegrations(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const meta = text(form, "meta_pixel_id", 30);
     const tiktok = text(form, "tiktok_pixel_id", 40);
     const pk = text(form, "paystack_public_key", 80);
@@ -46,7 +46,7 @@ export async function saveIntegrations(_state: ActionResult, form: FormData): Pr
     if (pk && !/^pk_(test|live)_[A-Za-z0-9]+$/.test(pk)) throw new AdminInputError("Paystack public key starts with pk_test_ or pk_live_. Never paste the secret key here.");
     const expiry = intField(form, "payment_expiry_minutes", { min: 10, max: 180 });
     if (expiry == null) throw new AdminInputError("Enter the payment time limit in minutes.");
-    await saveSettings({ meta_pixel_id: meta || null, tiktok_pixel_id: tiktok || null, paystack_public_key: pk || null, payment_expiry_minutes: expiry });
+    await saveSettings(ctx, { meta_pixel_id: meta || null, tiktok_pixel_id: tiktok || null, paystack_public_key: pk || null, payment_expiry_minutes: expiry });
     return "Saved.";
   });
 }

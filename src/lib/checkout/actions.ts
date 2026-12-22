@@ -1,6 +1,6 @@
 "use server";
 
-import { updateTag } from "next/cache";
+import { expireNow } from "@/lib/cache";
 import { z } from "zod";
 import { repriceCart, storefrontFlags } from "@/lib/cart/server";
 import type { PricedCart } from "@/lib/cart/pricing";
@@ -122,7 +122,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   const { data: order } = await db.from("orders").select("access_token").eq("id", result.order_id).single();
 
   // Stock just changed: refresh the cached product pages immediately.
-  updateTag("products");
+  expireNow("products");
   // Order emails are queued by the database; send them straight after this response.
   kickJobs();
 

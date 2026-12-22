@@ -1,6 +1,5 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { adminAction, AdminInputError, check, intField, text, type ActionResult } from "@/lib/admin/action";
 import { saveSettings } from "@/lib/admin/settings";
 import { publicEnv } from "@/lib/env.public";
@@ -13,8 +12,8 @@ const mediaUrl = (value: string) => {
 };
 
 export async function saveHome(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
-    await saveSettings({
+  return adminAction("owner", async (_session, ctx) => {
+    await saveSettings(ctx, {
       announcement: text(form, "announcement", 160) || null,
       home_delivery_line: text(form, "home_delivery_line", 160) || null,
       hero_video_mp4: mediaUrl(text(form, "hero_video_mp4")),
@@ -26,7 +25,7 @@ export async function saveHome(_state: ActionResult, form: FormData): Promise<Ac
 }
 
 export async function savePage(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const slug = text(form, "slug");
     const title = text(form, "title", 120);
     if (title.length < 2) throw new AdminInputError("Enter a title.");
@@ -37,13 +36,13 @@ export async function savePage(_state: ActionResult, form: FormData): Promise<Ac
       }).eq("slug", slug).eq("version", intField(form, "version", { min: 1 }) ?? -1).select("slug"),
     );
     if (!rows?.length) throw new AdminInputError("Someone else edited this page. Reload to see the latest version.");
-    updateTag(`page:${slug}`);
+    ctx.expire(`page:${slug}`);
     return "Page saved.";
   });
 }
 
 export async function saveFaq(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const question = text(form, "question", 200);
     const answer = text(form, "answer", 5000);
     if (question.length < 5 || answer.length < 2) throw new AdminInputError("Enter a question and an answer.");
@@ -59,16 +58,16 @@ export async function saveFaq(_state: ActionResult, form: FormData): Promise<Act
     } else {
       check(await supabase.from("faqs").insert(fields));
     }
-    updateTag("faqs");
+    ctx.expire("faqs");
     return id ? "Question saved." : "Question added.";
   });
 }
 
 export async function deleteFaq(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const supabase = await supabaseServer();
     check(await supabase.from("faqs").delete().eq("id", text(form, "id")));
-    updateTag("faqs");
+    ctx.expire("faqs");
     return "Question deleted.";
   });
 }

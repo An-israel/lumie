@@ -1,6 +1,5 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { adminAction, AdminInputError, check, intField, nairaField, text, type ActionResult } from "@/lib/admin/action";
 import { kickJobs } from "@/lib/jobs/kick";
 import { ORDER_STATUSES, type OrderStatus } from "@/lib/orders/status";
@@ -11,7 +10,7 @@ import { supabaseAdmin } from "@/lib/supabase/admin";
 // actor id; the database checks the role again and writes the audit log.
 
 export async function transitionOrder(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("staff", async (session) => {
+  return adminAction("staff", async (session, ctx) => {
     const to = text(form, "to") as OrderStatus;
     if (!ORDER_STATUSES.includes(to)) throw new AdminInputError("Unknown status.");
     const note = text(form, "note", 500);
@@ -20,8 +19,7 @@ export async function transitionOrder(_state: ActionResult, form: FormData): Pro
       p_actor: session.userId, p_order_id: text(form, "order_id"), p_to: to,
       p_expected_version: intField(form, "version", { min: 1 }), p_note: note || null,
     }));
-    if (to.startsWith("cancelled")) updateTag("products"); // stock released
-    if (to === "delivered") updateTag("products"); // stock deducted
+    if (to.startsWith("cancelled") || to === "delivered") ctx.expire("products"); // stock released or deducted
     kickJobs(); // customer email
     return "Status updated.";
   });

@@ -1,6 +1,5 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { adminAction, AdminInputError, check, intField, nairaField, text, type ActionResult } from "@/lib/admin/action";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -8,7 +7,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 // every change is written to the audit log by the table triggers.
 
 export async function saveZone(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const supabase = await supabaseServer();
     const id = text(form, "id");
     const version = intField(form, "version", { min: 1 });
@@ -24,13 +23,13 @@ export async function saveZone(_state: ActionResult, form: FormData): Promise<Ac
       }).eq("id", id).eq("version", version ?? -1).select("id"),
     );
     if (!rows?.length) throw new AdminInputError("Someone else edited this zone. Reload to see the latest version.");
-    updateTag("zones");
+    ctx.expire("zones");
     return "Zone saved.";
   });
 }
 
 export async function addArea(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const name = text(form, "name", 80);
     if (name.length < 2) throw new AdminInputError("Enter the area name.");
     const aliases = text(form, "aliases", 400).split(",").map((s) => s.trim()).filter(Boolean).slice(0, 10);
@@ -38,16 +37,16 @@ export async function addArea(_state: ActionResult, form: FormData): Promise<Act
     const { error } = await supabase.from("delivery_areas").insert({ zone_id: text(form, "zone_id"), name, aliases, sort_order: 100 });
     if (error?.code === "23505") throw new AdminInputError("That area is already listed.");
     check({ data: null, error });
-    updateTag("zones");
+    ctx.expire("zones");
     return `${name} added.`;
   });
 }
 
 export async function toggleArea(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const supabase = await supabaseServer();
     check(await supabase.from("delivery_areas").update({ is_active: form.get("is_active") === "true" }).eq("id", text(form, "id")));
-    updateTag("zones");
+    ctx.expire("zones");
     return "Area updated.";
   });
 }

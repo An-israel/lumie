@@ -1,5 +1,6 @@
 import "server-only";
 import { refresh } from "next/cache";
+import { expireNow } from "@/lib/cache";
 import { parseDbError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { getAdminState, type AdminSession } from "./session";
@@ -9,6 +10,11 @@ export const idle: ActionResult = { ok: true, message: "" };
 
 export class AdminInputError extends Error {}
 
+export type ActionContext = {
+  /** Expire shop cache tags (prices, fees, content…); the current page re-renders too. */
+  expire: (...tags: string[]) => void;
+};
+
 /**
  * Every admin server action goes through this: the session and role are
  * checked on the server (never trusting the page), database errors become
@@ -16,14 +22,21 @@ export class AdminInputError extends Error {}
  */
 export async function adminAction(
   role: "staff" | "owner",
-  run: (session: AdminSession) => Promise<string | void>,
+  run: (session: AdminSession, ctx: ActionContext) => Promise<string | void>,
 ): Promise<ActionResult> {
   const state = await getAdminState();
   if (state.state !== "ok") return { ok: false, message: "Your session has ended. Please sign in again." };
   if (role === "owner" && state.session.role !== "owner") return { ok: false, message: "Only the owner can do this." };
   try {
-    const message = await run(state.session);
-    refresh();
+    let expired = false;
+    const message = await run(state.session, {
+      expire: (...tags) => {
+        expired = true;
+        expireNow(...tags);
+      },
+    });
+    // Expiring a tag already re-renders the current page; otherwise ask for it.
+    if (!expired) refresh();
     return { ok: true, message: message || "Saved." };
   } catch (error) {
     if (error instanceof AdminInputError) return { ok: false, message: error.message };

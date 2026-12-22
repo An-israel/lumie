@@ -1,8 +1,7 @@
 "use server";
 
-import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
-import { adminAction, AdminInputError, check, intField, nairaField, text, type ActionResult } from "@/lib/admin/action";
+import { adminAction, AdminInputError, check, intField, nairaField, text, type ActionContext, type ActionResult } from "@/lib/admin/action";
 import type { ProductSpecs } from "@/lib/data/types";
 import { publicEnv } from "@/lib/env.public";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -10,21 +9,21 @@ import { supabaseServer } from "@/lib/supabase/server";
 // Product edits use the signed-in user's session: RLS, the owner-only price
 // trigger and the audit trigger all apply in the database.
 
-async function updateProduct(id: string, version: number | null, patch: Record<string, unknown>) {
+async function updateProduct(ctx: ActionContext, id: string, version: number | null, patch: Record<string, unknown>) {
   if (!version) throw new AdminInputError("Reload the page and try again.");
   const supabase = await supabaseServer();
   const rows = check(await supabase.from("products").update(patch).eq("id", id).eq("version", version).select("id"));
   if (!rows?.length) throw new AdminInputError("Someone else edited this product. Reload to see the latest version.");
-  updateTag("products");
+  ctx.expire("products");
 }
 
 export async function saveStock(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("staff", async () => {
+  return adminAction("staff", async (_session, ctx) => {
     const onHand = intField(form, "stock_on_hand", { min: 0, max: 100_000 });
     if (onHand == null) throw new AdminInputError("Enter the stock count.");
     const reserved = intField(form, "stock_reserved", { min: 0, max: 100_000 }) ?? 0;
     if (onHand < reserved) throw new AdminInputError(`${reserved} are held by open orders, so stock can't be below that.`);
-    await updateProduct(text(form, "id"), intField(form, "version", { min: 1 }), { stock_on_hand: onHand });
+    await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), { stock_on_hand: onHand });
     return "Stock saved.";
   });
 }
@@ -76,12 +75,12 @@ function imagesFromForm(form: FormData): string[] {
 }
 
 export async function saveDetails(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const name = text(form, "name", 120);
     if (name.length < 2) throw new AdminInputError("Enter the product name.");
     const type = text(form, "type");
     const threshold = intField(form, "low_stock_threshold", { min: 0, max: 10_000 });
-    await updateProduct(text(form, "id"), intField(form, "version", { min: 1 }), {
+    await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), {
       name,
       description: text(form, "description", 4000),
       specs: specsFromForm(form, type),
@@ -94,18 +93,18 @@ export async function saveDetails(_state: ActionResult, form: FormData): Promise
 }
 
 export async function savePrices(_state: ActionResult, form: FormData): Promise<ActionResult> {
-  return adminAction("owner", async () => {
+  return adminAction("owner", async (_session, ctx) => {
     const price = nairaField(form, "price", { required: false });
     const bundle = nairaField(form, "bundle_price", { required: false });
     if (price === 0 || bundle === 0) throw new AdminInputError("Prices must be more than ₦0. Leave blank if not set yet.");
-    await updateProduct(text(form, "id"), intField(form, "version", { min: 1 }), { price_kobo: price, bundle_price_kobo: bundle });
+    await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), { price_kobo: price, bundle_price_kobo: bundle });
     return "Prices saved.";
   });
 }
 
 export async function createProduct(_state: ActionResult, form: FormData): Promise<ActionResult> {
   let id = "";
-  const result = await adminAction("owner", async () => {
+  const result = await adminAction("owner", async (_session, ctx) => {
     const name = text(form, "name", 120);
     const slug = text(form, "slug", 80).toLowerCase();
     const type = text(form, "type");
@@ -116,7 +115,7 @@ export async function createProduct(_state: ActionResult, form: FormData): Promi
     const { data, error } = await supabase.from("products").insert({ name, slug, type, is_active: false }).select("id").single();
     if (error?.code === "23505") throw new AdminInputError("That web address is already used.");
     id = check({ data, error })?.id ?? "";
-    updateTag("products");
+    ctx.expire("products");
   });
   if (result.ok && id) redirect(`/admin/products/${id}`);
   return result;

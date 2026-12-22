@@ -15,19 +15,31 @@ export function RealtimeOrders() {
   const [status, setStatus] = useState("connecting");
   useEffect(() => {
     const supabase = supabaseBrowser();
-    const channel = supabase
-      .channel("admin-orders")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload) => {
-        const row = payload.new as { id: string; number: string };
-        setLatest({ id: row.id, number: row.number });
-        router.refresh();
-      })
-      .subscribe((state, error) => {
-        setStatus(state);
-        if (error) console.error("realtime:", state, error.message);
-      });
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let stopped = false;
+    (async () => {
+      // Join with the signed-in user's token; joining as a visitor would make
+      // row-level security hide every order from the live feed.
+      const { data } = await supabase.auth.getSession();
+      if (stopped) return;
+      if (!data.session) return setStatus("signed_out");
+      await supabase.realtime.setAuth(data.session.access_token);
+      channel = supabase
+        .channel("admin-orders")
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "orders" }, (payload) => {
+          const row = payload.new as { id: string; number: string; status: string };
+          if (row.status === "awaiting_payment") return; // not an order to act on until paid
+          setLatest({ id: row.id, number: row.number });
+          router.refresh();
+        })
+        .subscribe((state, error) => {
+          setStatus(state);
+          if (error) console.error("realtime:", state, error.message);
+        });
+    })();
     return () => {
-      supabase.removeChannel(channel);
+      stopped = true;
+      if (channel) supabase.removeChannel(channel);
     };
   }, [router]);
   const marker = <span hidden data-testid="realtime" data-status={status} />;
