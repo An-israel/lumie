@@ -1,0 +1,134 @@
+import "server-only";
+import { cacheLife, cacheTag } from "next/cache";
+import { supabaseAdmin } from "@/lib/supabase/admin";
+import { supabasePublic } from "@/lib/supabase/public";
+import type { DeliveryOption, Faq, Page, Product, PublicSettings } from "./types";
+
+// Public catalog reads. Each is cached and tagged; admin changes call
+// revalidateTag for the affected tags (see src/lib/data/tags.ts), so pages
+// stay static and fast but never show a stale price, fee or stock level for
+// long. cacheLife("days") is only a safety net behind on-demand revalidation.
+
+const PRODUCT_COLUMNS =
+  "id, slug, name, type, price_kobo, bundle_price_kobo, specs, description, images, stock_on_hand, stock_reserved";
+
+type ProductRow = Omit<Product, "available"> & { stock_on_hand: number; stock_reserved: number };
+
+function toProduct(row: ProductRow): Product {
+  const { stock_on_hand, stock_reserved, ...rest } = row;
+  return { ...rest, specs: rest.specs ?? {}, images: rest.images ?? [], available: Math.max(0, stock_on_hand - stock_reserved) };
+}
+
+export async function getActiveProducts(): Promise<Product[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("products");
+  const { data, error } = await supabasePublic()
+    .from("products")
+    .select(PRODUCT_COLUMNS)
+    .eq("is_active", true)
+    .order("type");
+  if (error) throw new Error(`products: ${error.message}`);
+  return (data as ProductRow[]).map(toProduct);
+}
+
+export async function getProductBySlug(slug: string): Promise<Product | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("products", `product:${slug}`);
+  const { data, error } = await supabasePublic()
+    .from("products")
+    .select(PRODUCT_COLUMNS)
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+  if (error) throw new Error(`product ${slug}: ${error.message}`);
+  return data ? toProduct(data as ProductRow) : null;
+}
+
+export async function getMainProduct(): Promise<Product | null> {
+  const products = await getActiveProducts();
+  return products.find((product) => product.type === "main") ?? null;
+}
+
+export async function getAddonProduct(): Promise<Product | null> {
+  const products = await getActiveProducts();
+  return products.find((product) => product.type === "addon") ?? null;
+}
+
+export async function getDeliveryOptions(): Promise<DeliveryOption[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("zones");
+  const { data, error } = await supabasePublic()
+    .from("delivery_options")
+    .select("area_id, area_name, aliases, zone_id, zone_name, state, fee_kobo, delivery_time_text, cod_allowed")
+    .order("zone_sort")
+    .order("area_sort");
+  if (error) throw new Error(`delivery options: ${error.message}`);
+  return data as DeliveryOption[];
+}
+
+export async function getFaqs(): Promise<Faq[]> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("faqs");
+  const { data, error } = await supabasePublic()
+    .from("faqs")
+    .select("id, question, answer, show_on_product")
+    .eq("is_published", true)
+    .order("sort_order");
+  if (error) throw new Error(`faqs: ${error.message}`);
+  return data as Faq[];
+}
+
+export async function getPage(slug: string): Promise<Page | null> {
+  "use cache";
+  cacheLife("days");
+  cacheTag(`page:${slug}`);
+  const { data, error } = await supabasePublic()
+    .from("pages")
+    .select("slug, title, body, is_draft, updated_at")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+  if (error) throw new Error(`page ${slug}: ${error.message}`);
+  return (data as Page | null) ?? null;
+}
+
+// Settings are admin-only in the database, so the few public values are read
+// here on the server with the service role and only these fields leave it.
+export async function getPublicSettings(): Promise<PublicSettings> {
+  "use cache";
+  cacheLife("days");
+  cacheTag("settings");
+  const { data, error } = await supabaseAdmin()
+    .from("settings")
+    .select("key, value")
+    .in("key", [
+      "whatsapp_number",
+      "business_email",
+      "contact_hours",
+      "announcement",
+      "home_delivery_line",
+      "hero_video_mp4",
+      "hero_video_webm",
+      "hero_poster",
+    ]);
+  if (error) throw new Error(`settings: ${error.message}`);
+  const map = new Map((data ?? []).map((row) => [row.key as string, row.value as unknown]));
+  const text = (key: string) => {
+    const value = map.get(key);
+    return typeof value === "string" && value.trim() ? value.trim() : null;
+  };
+  return {
+    whatsappNumber: text("whatsapp_number"),
+    businessEmail: text("business_email"),
+    contactHours: text("contact_hours"),
+    announcement: text("announcement"),
+    homeDeliveryLine: text("home_delivery_line"),
+    heroVideoMp4: text("hero_video_mp4"),
+    heroVideoWebm: text("hero_video_webm"),
+    heroPoster: text("hero_poster"),
+  };
+}

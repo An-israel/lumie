@@ -1,0 +1,54 @@
+export type ProductSpecs = {
+  size_inch?: number | null;
+  battery_mah?: number | null;
+  light?: string | null;
+  runtimes?: { speed: string; hours: number | null }[];
+  runtime_tested_by_lumie?: boolean;
+  charge_time?: string | null;
+  in_the_box?: string[];
+  dimensions?: string | null;
+  weight?: string | null;
+  warranty?: string | null;
+  specs?: { label: string; value: string }[];
+};
+
+export type Product = {
+  id: string;
+  slug: string;
+  name: string;
+  type: "main" | "addon";
+  price_kobo: number | null;
+  bundle_price_kobo: number | null;
+  specs: ProductSpecs;
+  description: string;
+  images: string[];
+  /** Units that can still be ordered (on hand minus reserved). */
+  available: number;
+};
+
+export type DeliveryOption = {
+  area_id: string;
+  area_name: string;
+  aliases: string[];
+  zone_id: string;
+  zone_name: string;
+  state: string;
+  fee_kobo: number;
+  delivery_time_text: string | null;
+  cod_allowed: boolean;
+};
+
+export type Faq = { id: string; question: string; answer: string; show_on_product: boolean };
+
+export type Page = { slug: string; title: string; body: string; is_draft: boolean; updated_at: string };
+
+export type PublicSettings = {
+  whatsappNumber: string | null;
+  businessEmail: string | null;
+  contactHours: string | null;
+  announcement: string | null;
+  homeDeliveryLine: string | null;
+  heroVideoMp4: string | null;
+  heroVideoWebm: string | null;
+  heroPoster: string | null;
+};
