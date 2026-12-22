@@ -51,6 +51,14 @@ for (const [name, path] of PAGES) {
     jsKb: Math.round(bytes("script") / 1024),
   });
   console.log(`ok   ${name}: performance ${score("performance")}`);
+  // List every accessibility audit that did not pass, so issues are visible in the CI log.
+  for (const ref of lhr.categories.accessibility?.auditRefs ?? []) {
+    const audit = lhr.audits[ref.id];
+    if (audit && audit.score !== null && audit.score < 1) {
+      const nodes = (audit.details?.items ?? []).slice(0, 3).map((item) => item.node?.snippet ?? "").join(" | ");
+      console.log(`a11y ${name}: ${ref.id}: ${audit.title} :: ${nodes}`);
+    }
+  }
 }
 await browser.close();
 

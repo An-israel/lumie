@@ -39,8 +39,12 @@
     line-height: 1.6;
   }
 
+  /* Links are underlined so they never rely on colour alone (WCAG 1.4.1);
+     button-style links opt out with the no-underline utility. */
   a {
     color: var(--color-breeze-strong);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
   :focus-visible {
