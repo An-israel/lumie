@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PayAgainButton } from "@/components/checkout/pay-again-button";
+import { ReorderButton } from "@/components/checkout/reorder-button";
 import { PaymentStatusRefresher } from "@/components/checkout/payment-status-refresher";
 import { WhatsAppLink } from "@/components/site/whatsapp-button";
 import { getPublicSettings } from "@/lib/data/catalog";
@@ -110,6 +111,11 @@ async function OrderThanks({ params, searchParams }: Pick<PageProps<"/order/[num
             <p className="mt-1">
               This order expired before payment, so it was cancelled and nothing was charged. Place a new order, or chat with us on WhatsApp.
             </p>
+          )}
+          {payment === "expired" && !order.paymentReceived && order.status === "cancelled" && (
+            <div className="mt-3">
+              <ReorderButton items={order.items.map((item) => ({ productId: item.productId, quantity: item.quantity }))} />
+            </div>
           )}
         </section>
       )}

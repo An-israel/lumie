@@ -67,6 +67,10 @@ jobs:
             # Paystack test key for CI's stand-in Paystack (never a real key).
             echo "PAYSTACK_SECRET_KEY=sk_test_ci_$(openssl rand -hex 16)"
             echo "PAYSTACK_API_BASE_URL=http://127.0.0.1:4010"
+            # Resend: CI's stand-in only (never a real key).
+            echo "RESEND_API_KEY=re_ci_$(openssl rand -hex 16)"
+            echo "RESEND_API_BASE_URL=http://127.0.0.1:4020"
+            echo "RESEND_WEBHOOK_SECRET=whsec_$(openssl rand -base64 24)"
           } > .env.local
       - name: Preview data (stock only, for the in-stock layout; facts stay placeholders)
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "update public.products set stock_on_hand = 25"
@@ -93,6 +97,10 @@ jobs:
           cat preview-output/lighthouse/summary.md >> "$GITHUB_STEP_SUMMARY"
       # End-to-end tests need orderable products, so they use clearly
       # artificial test prices (set here only, never seeded) and a fresh build.
+      - name: Email previews (every template, sample data)
+        run: |
+          EMAIL_PREVIEW_DIR=preview-output/emails npx vitest run tests/unit/emails.test.ts
+          node scripts/preview/emails.mjs preview-output/emails
       - name: Test data and rebuild for end-to-end tests
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "
@@ -101,12 +109,16 @@ jobs:
             -- Ibadan active with a test fee and pay on delivery wrongly switched on,
             -- to prove checkout still never offers pay on delivery outside Lagos.
             update public.delivery_zones set is_active = true, fee_kobo = 600000, cod_allowed = true where name = 'Ibadan';
-            update public.feature_flags set enabled = true where key = 'paystack_enabled';"
+            update public.feature_flags set enabled = true where key = 'paystack_enabled';
+            -- Artificial addresses for the stand-in Resend.
+            update public.settings set value = '\"orders@example.test\"' where key = 'email_sender';
+            update public.settings set value = '\"owner@example.test\"' where key = 'owner_alert_email';"
           # Paystack sends customers back to the e2e server's address.
           sed -i 's#^NEXT_PUBLIC_SITE_URL=.*#NEXT_PUBLIC_SITE_URL=http://127.0.0.1:3001#' .env.local
           # Stand-in Paystack (API, checkout page, signed webhooks).
           ( set -a; . ./.env.local; set +a
-            WEBHOOK_URL=http://127.0.0.1:3001/api/webhooks/paystack node scripts/mock-paystack/server.mjs > /tmp/mock-paystack.log 2>&1 & )
+            WEBHOOK_URL=http://127.0.0.1:3001/api/webhooks/paystack node scripts/mock-paystack/server.mjs > /tmp/mock-paystack.log 2>&1 &
+            node scripts/mock-resend/server.mjs > /tmp/mock-resend.log 2>&1 & )
           # Fresh build: cached data from the preview build must not be reused.
           rm -rf .next
           npm run build
@@ -121,7 +133,7 @@ jobs:
           E2E_BASE_URL=http://127.0.0.1:3001 npx playwright test
       - name: Server log
         if: always()
-        run: tail -n 60 /tmp/next.log /tmp/next-e2e.log /tmp/mock-paystack.log || true
+        run: tail -n 60 /tmp/next.log /tmp/next-e2e.log /tmp/mock-paystack.log /tmp/mock-resend.log || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

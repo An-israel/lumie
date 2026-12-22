@@ -42,7 +42,7 @@ export async function placeOrderOk(page: Page, how: "click" | "dblclick" = "clic
 }
 
 export async function ordersForPhone(phone: string) {
-  const { data, error } = await db().from("orders").select("number, status, delivery_fee_kobo, total_kobo, payment_method").eq("phone", phone);
+  const { data, error } = await db().from("orders").select("id, number, status, delivery_fee_kobo, total_kobo, payment_method").eq("phone", phone);
   if (error) throw new Error(error.message);
   return data;
 }

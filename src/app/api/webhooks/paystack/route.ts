@@ -1,3 +1,4 @@
+import { kickJobs } from "@/lib/jobs/kick";
 import { logger } from "@/lib/logger";
 import { isValidPaystackSignature, PAYSTACK_WEBHOOK_IPS } from "@/lib/paystack/signature";
 import { verifyAndRecord } from "@/lib/payments/service";
@@ -60,6 +61,7 @@ export async function POST(request: Request) {
   try {
     const result = await verifyAndRecord(reference);
     log.info({ reference, result }, "webhook processed");
+    kickJobs(); // payment emails, after the 200 is sent
     return Response.json({ ok: true, result });
   } catch (error) {
     await supabaseAdmin().rpc("enqueue_job", {

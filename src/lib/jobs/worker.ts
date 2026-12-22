@@ -1,21 +1,30 @@
 import "server-only";
 import { logger } from "@/lib/logger";
+import { handleDomainEvent, handleEmailJob, type EmailJob } from "@/lib/email/events";
 import { verifyAndRecord } from "@/lib/payments/service";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 type Job = { id: number; type: string; payload: Record<string, unknown>; attempts: number };
 type Handler = (job: Job) => Promise<void>;
 
-// Only job types listed here are claimed; others (emails, pixels) wait for
-// the release that adds their handler instead of failing.
+// Only job types listed here are claimed; others (pixels) wait for the
+// release that adds their handler instead of failing.
 const HANDLERS: Record<string, Handler> = {
   "paystack.verify": async (job) => {
     const outcome = await verifyAndRecord(String(job.payload.reference));
     if (outcome === "pending") throw new Error("payment still pending at Paystack");
   },
+  domain_event: async (job) => handleDomainEvent(Number(job.payload.event_id)),
+  "email.send": async (job) => handleEmailJob(job.payload as unknown as EmailJob),
+  "email.contact_message": async (job) =>
+    handleEmailJob({ template: "owner_contact_message", to: "owner", message_id: String(job.payload.message_id) }),
 };
 
-/** Claim and run jobs until the batch is empty or the time budget is used. */
+/**
+ * Claim and run jobs until the queue is empty or the time budget is used.
+ * Called by the scheduler every minute, and right after a request that
+ * queued work (via after()), so emails go out within seconds.
+ */
 export async function runJobs(budgetMs = 45_000): Promise<{ done: number; failed: number }> {
   const db = supabaseAdmin();
   const started = Date.now();

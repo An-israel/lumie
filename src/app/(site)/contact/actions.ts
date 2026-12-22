@@ -1,6 +1,7 @@
 "use server";
 
 import { z } from "zod";
+import { kickJobs } from "@/lib/jobs/kick";
 import { logger } from "@/lib/logger";
 import { normaliseNigerianPhone } from "@/lib/phone";
 import { callerFingerprint, rateLimit } from "@/lib/rate-limit";
@@ -67,13 +68,14 @@ export async function sendContactMessage(_previous: ContactState, formData: Form
     return { status: "error", message: "Sorry, your message didn't send. Please chat with us on WhatsApp." };
   }
 
-  // The owner email is sent from the queue (step 7), never inline.
+  // The owner email is sent from the queue, never inline.
   const { error: queueError } = await db.rpc("enqueue_job", {
     p_type: "email.contact_message",
     p_payload: { message_id: data.id },
     p_dedupe_key: `contact:${data.id}`,
   });
   if (queueError) logger.error({ err: queueError.message }, "contact email job not queued");
+  else kickJobs();
 
   return { status: "sent" };
 }

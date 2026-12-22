@@ -5,6 +5,7 @@ import { z } from "zod";
 import { repriceCart, storefrontFlags } from "@/lib/cart/server";
 import type { PricedCart } from "@/lib/cart/pricing";
 import { parseDbError } from "@/lib/errors";
+import { kickJobs } from "@/lib/jobs/kick";
 import { logger } from "@/lib/logger";
 import { callerFingerprint, rateLimit } from "@/lib/rate-limit";
 import { startPayment } from "@/lib/payments/service";
@@ -122,6 +123,8 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
 
   // Stock just changed: refresh the cached product pages immediately.
   updateTag("products");
+  // Order emails are queued by the database; send them straight after this response.
+  kickJobs();
 
   logger.info({ order: result.number, existing: result.existing, method: data.paymentMethod }, "order placed");
   const key = order?.access_token as string;

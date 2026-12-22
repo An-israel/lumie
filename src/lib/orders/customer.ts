@@ -16,7 +16,7 @@ export type CustomerOrder = {
   subtotalKobo: number;
   deliveryFeeKobo: number | null;
   totalKobo: number;
-  items: { name: string; quantity: number; unitPriceKobo: number }[];
+  items: { productId: string; name: string; quantity: number; unitPriceKobo: number }[];
   createdAt: string;
   expiresAt: string | null;
   /** A Paystack payment succeeded (even if it arrived after the order expired). */
@@ -34,7 +34,7 @@ export async function getOrderForCustomer(number: string, key: string | undefine
     .from("orders")
     .select(
       "number, status, payment_method, payment_status, customer_name, area_unlisted_text, subtotal_kobo, delivery_fee_kobo, total_kobo, created_at, expires_at, " +
-        "order_items(name_snapshot, quantity, unit_price_kobo), payments(status), delivery_areas(name, delivery_zones(name, delivery_time_text))",
+        "order_items(product_id, name_snapshot, quantity, unit_price_kobo), payments(status), delivery_areas(name, delivery_zones(name, delivery_time_text))",
     )
     .eq("number", number)
     .eq("access_token", key)
@@ -45,7 +45,7 @@ export async function getOrderForCustomer(number: string, key: string | undefine
     number: string; status: OrderStatus; payment_method: "cod" | "paystack"; payment_status: string;
     customer_name: string; area_unlisted_text: string | null; subtotal_kobo: number; delivery_fee_kobo: number | null;
     total_kobo: number; created_at: string; expires_at: string | null;
-    order_items: { name_snapshot: string; quantity: number; unit_price_kobo: number }[];
+    order_items: { product_id: string; name_snapshot: string; quantity: number; unit_price_kobo: number }[];
     payments: { status: string }[] | null;
     delivery_areas: { name: string; delivery_zones: { name: string; delivery_time_text: string | null } | null } | null;
   };
@@ -62,7 +62,7 @@ export async function getOrderForCustomer(number: string, key: string | undefine
     subtotalKobo: row.subtotal_kobo,
     deliveryFeeKobo: row.delivery_fee_kobo,
     totalKobo: row.total_kobo,
-    items: row.order_items.map((item) => ({ name: item.name_snapshot, quantity: item.quantity, unitPriceKobo: item.unit_price_kobo })),
+    items: row.order_items.map((item) => ({ productId: item.product_id, name: item.name_snapshot, quantity: item.quantity, unitPriceKobo: item.unit_price_kobo })),
     createdAt: row.created_at,
     expiresAt: row.expires_at,
     paymentReceived: (row.payments ?? []).some((payment) => payment.status === "success"),
