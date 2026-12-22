@@ -10,6 +10,9 @@ const serverSchema = z.object({
   NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().min(20),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   PAYSTACK_SECRET_KEY: z.string().startsWith("sk_").optional(),
+  // Only for CI's stand-in Paystack; ignored unless the key is a test key.
+  PAYSTACK_API_BASE_URL: z.url().optional(),
+  PAYSTACK_WEBHOOK_IP_ALLOWLIST: z.enum(["on", "off"]).default("off"),
   RESEND_API_KEY: z.string().startsWith("re_").optional(),
   RESEND_WEBHOOK_SECRET: z.string().optional(),
   META_CAPI_ACCESS_TOKEN: z.string().optional(),
