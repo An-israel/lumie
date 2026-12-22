@@ -296,11 +296,67 @@ begin
   perform set_config('request.jwt.claim.sub', staff_id::text, true);
   perform pg_temp.expect_error('update public.products set price_kobo = 1 where slug = ''handheld-fan''', 'owner_only_price');
   update public.products set stock_on_hand = stock_on_hand + 1 where slug = 'handheld-fan'; -- stock is fine
+  perform pg_temp.expect_error('update public.products set description = ''x'' where slug = ''handheld-fan''', 'owner_only');
+  perform pg_temp.expect_error('update public.products set is_active = false where slug = ''handheld-fan''', 'owner_only');
+  -- The owner without two-factor (aal1) is treated like staff for owner powers.
   perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', '{"aal":"aal1"}', true);
+  perform pg_temp.expect_error('update public.products set price_kobo = 1 where slug = ''handheld-fan''', 'owner_only_price');
+  perform pg_temp.assert(not public.is_owner(), 'owner session without 2FA is not owner');
+  perform pg_temp.assert(public.is_owner(owner_id) = false, 'explicit check of the signed-in user still needs 2FA');
+  perform set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+  perform pg_temp.assert(public.is_owner(), 'owner with 2FA');
   update public.products set price_kobo = 900000 where slug = 'handheld-fan';
   perform pg_temp.assert((select price_kobo from public.products where slug = 'handheld-fan') = 900000, 'owner changed price');
   perform pg_temp.assert(exists (select 1 from public.audit_log where entity = 'products' and actor_id = owner_id), 'price change audited');
   perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+  -- Server calls pass a verified actor with no session: allowed by role.
+  perform pg_temp.assert(public.is_owner(owner_id), 'server-verified owner actor');
+end;
+$$;
+
+-- 9b. Admin actions check the actor's role in the database too.
+do $$
+declare
+  staff_id uuid := (select id from public.profiles where role = 'staff' limit 1);
+  owner_id uuid := (select id from public.profiles where role = 'owner' limit 1);
+  fan uuid := (select id from public.products where slug = 'rechargeable-table-fan');
+  ikeja uuid := (select id from public.delivery_areas where name = 'Ikeja');
+  r jsonb;
+  oid uuid;
+  o public.orders;
+  rf public.refunds;
+begin
+  update public.products set stock_on_hand = 100, stock_reserved = 0 where id = fan;
+  r := public.create_order(pg_temp.order_payload('test-key-admin-1', ikeja, 'cod', jsonb_build_array(jsonb_build_object('product_id', fan, 'quantity', 1)), null));
+  oid := (r ->> 'order_id')::uuid;
+  select * into o from public.orders where id = oid;
+
+  perform pg_temp.expect_error(format('select public.admin_transition_order(null, %L, ''confirmed'', null, null)', oid), 'not_allowed');
+  perform pg_temp.expect_error(format('select public.admin_transition_order(%L, %L, ''confirmed'', 999, null)', staff_id, oid), 'stale_version');
+  o := public.admin_transition_order(staff_id, oid, 'confirmed', o.version, null);
+  perform pg_temp.assert(o.status = 'confirmed', 'staff confirmed');
+  o := public.admin_assign_rider(staff_id, oid, 'Tunde', '+2348011111111', o.version);
+  perform pg_temp.assert(o.rider_name = 'Tunde', 'rider assigned');
+  o := public.admin_transition_order(staff_id, oid, 'dispatched', o.version, null);
+  o := public.admin_transition_order(staff_id, oid, 'delivered', o.version, null);
+  o := public.admin_record_cod(staff_id, oid, o.total_kobo, 'transfer');
+  perform pg_temp.assert(o.payment_status = 'cod_collected', 'cod collected');
+  perform pg_temp.assert(exists (select 1 from public.audit_log where entity = 'orders' and entity_id = oid::text and action = 'cod_collected' and actor_id = staff_id), 'audited with actor');
+
+  -- Refunds and flags are owner-only; refunds can't exceed what was paid.
+  perform pg_temp.expect_error(format('select public.admin_record_refund(%L, %L, 100, ''x'', null)', staff_id, oid), 'owner_only');
+  perform pg_temp.expect_error(format('select public.admin_record_refund(%L, %L, %s, ''too much'', null)', owner_id, oid, o.total_kobo + 1), 'refund_too_large');
+  rf := public.admin_record_refund(owner_id, oid, o.total_kobo, 'Returned within policy', null);
+  perform pg_temp.assert((select payment_status from public.orders where id = oid) = 'refunded', 'fully refunded');
+
+  perform pg_temp.expect_error(format('select public.admin_upsert_profile(%L, %L, ''x'', ''owner'', true)', staff_id, staff_id), 'owner_only');
+  perform set_config('request.jwt.claim.sub', staff_id::text, true);
+  perform pg_temp.assert((public.admin_overview() ->> 'awaiting_confirmation') is not null, 'overview works for staff');
+  perform pg_temp.expect_error('select public.admin_queue_stats()', 'owner_only');
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform pg_temp.expect_error('select public.admin_overview()', 'not_allowed');
 end;
 $$;
 
