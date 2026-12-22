@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { db, resetRateLimits } from "./helpers";
 
 test.beforeEach(resetRateLimits);

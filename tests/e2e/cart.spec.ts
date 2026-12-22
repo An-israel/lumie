@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { expect, test } from "./fixtures";
 import { TEST_PRICES, resetRateLimits, setProduct } from "./helpers";
 
 const FAN = "rechargeable-table-fan";
