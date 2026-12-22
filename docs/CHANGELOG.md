@@ -5,6 +5,34 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 5: Checkout and pay on delivery (2026-12-22)
+
+- Single-page checkout: contact (phone and WhatsApp normalised to +234,
+  WhatsApp prefilled), searchable area list grouped by zone (with aliases)
+  plus "My area isn't listed", address, landmark, note.
+- Summary calculated on the server (items, fee, total, delivery time);
+  pay on delivery offered only for Lagos zones, enforced by the server and
+  the database; Paystack option hidden until step 6 (`paystack_enabled`).
+- Idempotent order creation: a double tap or a retry on slow data returns
+  the same order. Last unit cannot be sold twice. Product pages refreshed
+  immediately after an order changes stock.
+- Form saved in sessionStorage, so a dropped connection loses nothing.
+- Thank-you page needs the order number and a secret per-order key
+  (sequential order numbers are guessable).
+- Track order by number and phone: rate limited per visitor and per order,
+  the same reply for a wrong phone and an unknown order, stages only.
+- Reference data (zones, fees, areas, products, settings, flags, FAQ,
+  policy drafts) moved from seed.sql into an idempotent migration so
+  production gets it; it never overwrites admin edits.
+- `POST /api/v1/revalidate` (CRON_SECRET) to refresh cached pages after
+  changes made outside page actions.
+- Fixed during testing: WhatsApp number not normalised (every order was
+  rejected); forms losing typed values after a validation error; contact
+  form treating real visitors as spam.
+- End-to-end tests: every Lagos zone fee, Ibadan never pay on delivery,
+  unlisted area pending fee, double tap, last-unit race, tracking with the
+  right and wrong phone, thank-you key, contact form.
+
 ### Step 4: Cart and bundle (2026-12-22)
 
 - Cart drawer (native dialog: focus trap, Escape, backdrop) and `/cart`

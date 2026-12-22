@@ -17,3 +17,7 @@ in step 10. Decisions made so far:
 | Runtime | Node.js for every route: Next.js 16 with Cache Components does not support the edge runtime export for routes, so health checks run on Node (item 89 deviation) | `src/app/api/health` |
 | Middleware | Next.js 16 renamed middleware to `proxy` | `src/proxy.ts` |
 | Data model refinement | `awaiting_payment` added as an order status so unpaid Paystack orders never enter the WhatsApp confirmation queue | orders migration |
+| Reference data | Zones, fees, settings, flags, FAQ and policy drafts live in an idempotent migration (not seed.sql, which hosted projects never run); it only inserts what is missing | `supabase/migrations/20261222130000_reference_data.sql` |
+| Order privacy | Sequential order numbers plus a per-order `access_token` for the thank-you page; tracking needs number and phone and returns stages only | orders migration, `src/lib/orders/customer.ts`, `src/app/(site)/track` |
+| Cache freshness | Server actions use `updateTag`; route handlers and jobs use `revalidateTag(tag, { expire: 0 })` via `POST /api/v1/revalidate` so prices, fees and stock are never served stale | `src/lib/checkout/actions.ts`, `src/app/api/v1/revalidate` |
+| Rate limits | Orders 10 per 10 min, quotes and cart checks 120 per min, tracking 10 per min per visitor and 20 per hour per order, contact 5 per hour | `src/lib/rate-limit.ts` and callers |
