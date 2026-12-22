@@ -20,6 +20,12 @@ mkdirSync(outDir, { recursive: true });
 const port = 9333;
 const browser = await chromium.launch({ args: [`--remote-debugging-port=${port}`] });
 
+// Warm the server first (a freshly started server compiles and caches on the
+// first request), so the first page measured is not penalised for it.
+for (const [, path] of PAGES) {
+  await fetch(baseUrl + path).catch(() => {});
+}
+
 const rows = [];
 for (const [name, path] of PAGES) {
   const result = await lighthouse(baseUrl + path, {
