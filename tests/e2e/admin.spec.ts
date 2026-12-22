@@ -86,7 +86,8 @@ test("staff confirm, dispatch, deliver and record cash; the customer is emailed"
   await expect(page.getByRole("heading", { name: "Record cash collected" })).toBeVisible();
   await page.getByLabel("Transfer").check();
   await page.getByRole("button", { name: "Record collection" }).click();
-  await expect(page.getByText("Collection recorded.")).toBeVisible();
+  // The form goes away once done; the payment record shows the collection.
+  await expect(page.getByText("Collected on delivery (transfer): ₦14,345")).toBeVisible();
 
   const { data: saved } = await db().from("orders").select("status, payment_status, rider_name, rider_phone").eq("id", order.id).single();
   expect(saved).toEqual({ status: "delivered", payment_status: "cod_collected", rider_name: "Tunde Rider", rider_phone: "+2348011111111" });
@@ -117,7 +118,7 @@ test("staff cancel needs a reason and releases stock", async ({ page, browser })
   await page.getByLabel("No response from customer").check();
   await page.getByLabel("Reason (required)").fill("Called twice, no answer");
   await page.getByRole("button", { name: "Cancel order" }).click();
-  await expect(page.getByText("Status updated.")).toBeVisible();
+  await expect(page.getByText("To confirm → No response — Called twice, no answer")).toBeVisible();
 
   const { data: saved } = await db().from("orders").select("status, cancel_reason").eq("id", order.id).single();
   expect(saved).toEqual({ status: "cancelled_no_response", cancel_reason: "Called twice, no answer" });
@@ -141,7 +142,7 @@ test("staff can count stock but not change prices", async ({ page }) => {
 test("new orders appear live for signed-in staff", async ({ page, browser }) => {
   await signIn(page, STAFF_EMAIL);
   await page.goto("/admin/orders");
-  await page.waitForTimeout(2000); // let the realtime channel subscribe
+  await expect(page.getByTestId("realtime")).toHaveAttribute("data-status", "SUBSCRIBED", { timeout: 15_000 });
   const order = await placeCodOrder(browser, "08033000003", { area: "Surulere" });
   await expect(page.getByRole("status").filter({ hasText: `New order ${order.number}` })).toBeVisible({ timeout: 20_000 });
 });
@@ -223,8 +224,10 @@ test.describe.serial("owner", () => {
     await owner.getByLabel("Price (₦)").fill("13,000");
     await owner.getByRole("button", { name: "Save prices" }).click();
     await expect(owner.getByText("Prices saved.")).toBeVisible();
+    const { data: saved } = await db().from("products").select("price_kobo").eq("slug", FAN).single();
+    expect(saved?.price_kobo).toBe(1_300_000);
     await owner.goto(`/fan/${FAN}`);
-    await expect(owner.getByText("₦13,000").first()).toBeVisible();
+    await expect(owner.locator("#order")).toContainText("₦13,000");
     await owner.goto("/admin/audit?entity=products");
     await expect(owner.getByText(`price_kobo: ${TEST_PRICES.fan} → 1300000`).first()).toBeVisible();
   });
