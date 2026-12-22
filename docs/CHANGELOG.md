@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to this project. Versions follow semantic versioning once
+the store launches; until then entries are grouped by build step.
+
+## Unreleased
+
+### Step 2: Foundation (2026-12-22)
+
+- Next.js 16.5 app (App Router, TypeScript strict, Tailwind 4) with Lumie
+  design tokens; system fonts only.
+- Supabase migrations with RLS on every table:
+  - owner/staff profiles, settings, feature flags, audit log with triggers,
+    last-owner protection, optimistic locking (`version` columns);
+  - products with stock on hand/reserved and an owner-only price guard;
+    delivery zones and areas (owner-only); FAQ and pages;
+  - orders, items, events, payments, refunds, COD collections,
+    reconciliation flags, contact messages;
+  - `create_order` (idempotent, server-side pricing, Lagos-only pay on
+    delivery, unlisted area pending fee, row-locked stock reservation),
+    status flow with stock effects, Paystack attempts and idempotent success,
+    expiry of unpaid orders, COD collection, order tracking;
+  - job queue (SKIP LOCKED, backoff with jitter, dead letter), outbox from
+    domain events, email log, Postgres rate limiter, funnel metrics.
+- Seed: the exact delivery fees from the brief, areas and aliases, placeholder
+  products (no price, so they cannot be ordered), settings and flags. Ogun and
+  Ibadan stay inactive until their fees are supplied.
+- Health checks: `/api/health`, `/api/health/live`, `/api/health/ready`.
+- Security headers on every response; request id on every request.
+- Structured JSON logging (pino) with secrets and personal data redacted.
+- Tests: 29 unit tests; database tests for every Lagos fee, idempotency, the
+  last unit, pay-on-delivery rules, unlisted areas, the status flow, Paystack
+  paths, owner-only fees and prices, rate limiting and the dead-letter queue.
+- CI: lint, typecheck, unit tests, build, `npm audit`, and a job that starts
+  Supabase, applies every migration from scratch and runs the database tests.
+- Not yet added: Sentry (needs an account, with your approval) and the full
+  Content-Security-Policy (added with the pixels in step 10).
