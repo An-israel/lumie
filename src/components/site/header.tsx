@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CartButton } from "@/components/cart/cart-button";
 
 const NAV = [
   { href: "/fan/rechargeable-table-fan", label: "The fan" },
@@ -21,7 +22,7 @@ export function SiteHeader({ announcement }: { announcement: string | null }) {
         <nav aria-label="Main">
           <ul className="flex items-center gap-1 text-sm sm:gap-4 sm:text-base">
             {NAV.map((item) => (
-              <li key={item.href} className={item.href === "/contact" ? "hidden sm:block" : undefined}>
+              <li key={item.href} className={item.href === "/contact" || item.href === "/delivery" ? "hidden sm:block" : undefined}>
                 <Link href={item.href} className="flex min-h-tap items-center px-2 text-white/90 no-underline hover:text-white">
                   {item.label}
                 </Link>
@@ -29,6 +30,7 @@ export function SiteHeader({ announcement }: { announcement: string | null }) {
             ))}
           </ul>
         </nav>
+        <CartButton />
       </div>
     </header>
   );

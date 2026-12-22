@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { DeliveryChecker } from "@/components/site/delivery-checker";
 import { Fact, Placeholder } from "@/components/site/fact";
 import { FanIllustration } from "@/components/site/fan-illustration";
 import { JsonLd } from "@/components/site/json-ld";
-import { OrderNowLink } from "@/components/site/order-now";
 import { Prose } from "@/components/site/prose";
 import { WhatsAppButton, WhatsAppLink } from "@/components/site/whatsapp-button";
 import { renderMarkdown } from "@/lib/content";
@@ -43,7 +43,6 @@ export default async function ProductPage({ params }: PageProps<"/fan/[slug]">) 
   const specs = product.specs;
   const inStock = product.available > 0;
   const orderable = inStock && product.price_kobo !== null;
-  const orderHref = `/cart?add=${product.slug}`;
   const productName = product.name;
   const productFaqs = faqs.filter((faq) => faq.show_on_product).slice(0, 3);
   const lagosFees = options.filter((option) => option.state === "Lagos").map((option) => option.fee_kobo);
@@ -109,7 +108,7 @@ export default async function ProductPage({ params }: PageProps<"/fan/[slug]">) 
             {/* 4. Order now and WhatsApp */}
             <div className="mt-6 flex flex-col gap-3">
               {orderable ? (
-                <OrderNowLink href={orderHref} className="w-full" />
+                <AddToCartButton productId={product.id} className="w-full" />
               ) : (
                 <WhatsAppLink
                   number={settings.whatsappNumber}
@@ -220,7 +219,7 @@ export default async function ProductPage({ params }: PageProps<"/fan/[slug]">) 
             {product.price_kobo ? formatNaira(product.price_kobo) : <Placeholder>price</Placeholder>}
           </p>
           {orderable ? (
-            <OrderNowLink href={orderHref} className="px-6" />
+            <AddToCartButton productId={product.id} className="px-6" />
           ) : (
             <a href="#order" className="inline-flex min-h-tap items-center rounded-full bg-action px-6 font-bold text-action-ink no-underline">
               {inStock ? "Order now" : "Out of stock"}
