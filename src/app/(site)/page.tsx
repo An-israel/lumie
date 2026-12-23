@@ -87,13 +87,9 @@ export default async function HomePage() {
             className="pointer-events-none absolute left-1/2 top-[-26rem] h-[56rem] w-[56rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(0,229,255,0.35),transparent_60%)]"
           />
           <div className="relative">
-            <p className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] sm:text-sm">
-              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-glow shadow-[0_0_12px_#fff47d]" />
-              {settings.heroKicker ?? "Made for Lagos power cuts"}
-            </p>
             <h1
               id="hero-title"
-              className="mx-auto mt-6 max-w-5xl text-[2.9rem] font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-7xl lg:text-8xl"
+              className="mx-auto max-w-5xl text-[2.9rem] font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-7xl lg:text-8xl"
             >
               {settings.heroHeadline ?? "Light off."}{" "}
               <span className="block text-glow sm:inline">{settings.heroHeadlineAccent ?? "Breeze on."}</span>

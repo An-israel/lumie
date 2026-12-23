@@ -35,7 +35,7 @@ export default async function ContentPage() {
   if (!(await requireOwnerPage())) return <OwnerOnly />;
   const supabase = await supabaseServer();
   const [settings, { data: pages }, { data: faqs }] = await Promise.all([
-    readSettings(["announcement", "home_delivery_line", "hero_video_mp4", "hero_video_webm", "hero_poster", "hero_kicker", "hero_headline", "hero_headline_accent", "hero_subline", "hero_slides"]),
+    readSettings(["announcement", "home_delivery_line", "hero_video_mp4", "hero_video_webm", "hero_poster", "hero_headline", "hero_headline_accent", "hero_subline", "hero_slides"]),
     supabase.from("pages").select("*").order("slug"),
     supabase.from("faqs").select("*").order("sort_order"),
   ]);
@@ -46,7 +46,6 @@ export default async function ContentPage() {
       <Card title="Home page">
         <ActionForm action={saveHome} submitLabel="Save home page">
           <Field label="Announcement line" name="announcement" defaultValue={settingText(settings.announcement)} maxLength={160} hint="Shown above the header on every page. Blank = hidden. Only true, current offers." />
-          <Field label="Small line above the headline" name="hero_kicker" defaultValue={settingText(settings.hero_kicker)} maxLength={60} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Headline (white)" name="hero_headline" defaultValue={settingText(settings.hero_headline)} maxLength={40} />
             <Field label="Headline (yellow)" name="hero_headline_accent" defaultValue={settingText(settings.hero_headline_accent)} maxLength={40} />

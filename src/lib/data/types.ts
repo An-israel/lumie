@@ -56,7 +56,6 @@ export type PublicSettings = {
   heroVideoMp4: string | null;
   heroVideoWebm: string | null;
   heroPoster: string | null;
-  heroKicker: string | null;
   heroHeadline: string | null;
   heroHeadlineAccent: string | null;
   heroSubline: string | null;
