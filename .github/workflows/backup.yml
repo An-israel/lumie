@@ -1,0 +1,75 @@
+# Weekly off-site backup (item 84): a copy of the database and the list of
+# stored files, kept outside Supabase, encrypted, and restore-tested.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     the Lumie project's direct connection string (Supabase →
+#                       Connect → Direct connection; includes the database password)
+#   BACKUP_PASSPHRASE   a long random passphrase you keep in your password manager
+# Without them the workflow does nothing. The repository is public, so the
+# backup is always encrypted (AES-256) before it is stored as an artifact.
+# A failed run emails the repository owner (GitHub's default for scheduled runs).
+name: Weekly backup
+
+on:
+  schedule:
+    - cron: "17 3 * * 0" # Sundays 03:17 UTC (04:17 Lagos)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check secrets
+        id: check
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::notice::Backup skipped: add SUPABASE_DB_URL and BACKUP_PASSPHRASE secrets (README, Backups)."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.run == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        if: steps.check.outputs.run == 'true'
+
+      - name: Dump the database and the file list
+        if: steps.check.outputs.run == 'true'
+        run: scripts/backup/dump.sh "$SUPABASE_DB_URL" backup
+
+      - name: Restore test into a fresh local Supabase (schema from the migrations in git)
+        if: steps.check.outputs.run == 'true'
+        run: |
+          npx supabase start -x studio,imgproxy,logflare,vector,edge-runtime,supavisor,postgres-meta,mailpit,realtime,storage-api,gotrue,kong,rest
+          scripts/backup/restore-check.sh backup
+
+      - name: Encrypt
+        if: steps.check.outputs.run == 'true'
+        run: |
+          tar -czf backup.tar.gz backup
+          gpg --batch --yes --pinentry-mode loopback --symmetric --cipher-algo AES256 \
+            --passphrase "$BACKUP_PASSPHRASE" -o "lumie-backup-$(date -u +%F).tar.gz.gpg" backup.tar.gz
+          rm -rf backup backup.tar.gz
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.run == 'true'
+        with:
+          name: lumie-backup-${{ github.run_id }}
+          path: lumie-backup-*.tar.gz.gpg
+          retention-days: 90

@@ -7,6 +7,7 @@ import { publicEnv } from "@/lib/env.public";
 export async function supabaseServer() {
   const cookieStore = await cookies();
   return createServerClient(publicEnv.supabaseUrl, publicEnv.supabaseAnonKey, {
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) }) },
     cookies: {
       getAll() {
         return cookieStore.getAll();

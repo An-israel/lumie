@@ -40,6 +40,8 @@ async function pixelCalls(page: Page) {
     return { meta, tiktok };
   });
 }
+/** The newest order (a rerun against the same database keeps older ones). */
+const latest = <T extends { number: string }>(orders: T[]) => [...orders].sort((a, b) => b.number.localeCompare(a.number))[0];
 const countOf = (calls: unknown[][], method: string, event?: string) =>
   calls.filter((c) => c[0] === method && (event === undefined || c[1] === event)).length;
 
@@ -82,7 +84,7 @@ test("accepted: each event fires once in the browser, and the server Purchase ha
   await fillCheckout(page, { phone: "08030000901", area: "Ikeja", email: "pixel@example.test", stay: true });
   await page.getByLabel(/Pay on delivery/).check();
   await placeOrderOk(page);
-  const [order] = await ordersForPhone("+2348030000901");
+  const order = latest(await ordersForPhone("+2348030000901"));
 
   await expect.poll(async () => countOf((await pixelCalls(page)).meta, "track", "Purchase"), { timeout: 10_000 }).toBe(1);
   const { meta, tiktok } = await pixelCalls(page);
@@ -150,7 +152,7 @@ test("declined: no pixel loads, nothing is sent from the server, and the choice 
   await fillCheckout(page, { phone: "08030000902", area: "Ikeja" });
   await page.getByLabel(/Pay on delivery/).check();
   await placeOrderOk(page);
-  const [order] = await ordersForPhone("+2348030000902");
+  const order = latest(await ordersForPhone("+2348030000902"));
   await runWorker();
   await page.waitForTimeout(2000);
   expect(scriptRequests).toHaveLength(0);

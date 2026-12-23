@@ -247,3 +247,23 @@ export function ownerDailySummary(
     ),
   };
 }
+
+export function ownerSystemAlert(
+  brand: Brand,
+  data: { problems: { title: string; detail: string }[]; adminUrl: string },
+): RenderedTemplate {
+  return {
+    subject: `Lumie needs attention: ${data.problems.map((p) => p.title).join(", ")}`,
+    element: (
+      <Layout brand={brand} audience="owner" preview={data.problems[0]?.title ?? "System alert"} heading="Something needs your attention" whatsappMessage="System alert">
+        {data.problems.map((problem) => (
+          <Text key={problem.title} style={text}>
+            <strong>{problem.title}.</strong> {problem.detail}
+          </Text>
+        ))}
+        <PrimaryLink href={data.adminUrl}>Open the system page</PrimaryLink>
+        <Text style={small}>You get each kind of alert at most once a day. The runbook (docs/RUNBOOK.md) says what to do.</Text>
+      </Layout>
+    ),
+  };
+}

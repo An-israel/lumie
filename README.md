@@ -232,3 +232,45 @@ phone, IP address, browser type and the platforms' own cookies, only for
 customers who accepted. That data is kept 30 days, then deleted. Both
 copies of a Purchase share one event id (`purchase-<order number>`), so
 each platform counts it once.
+
+## Backups
+
+Supabase keeps daily backups on paid plans; turn on **point-in-time
+recovery** (Supabase → Database → Backups) if your plan allows. On top of
+that, a weekly GitHub Action (`.github/workflows/backup.yml`) keeps a copy
+outside Supabase:
+
+1. GitHub → the repository → Settings → Secrets and variables → Actions → New secret:
+   - `SUPABASE_DB_URL`: Supabase → Connect → **Direct connection** string
+     (with the database password filled in).
+   - `BACKUP_PASSPHRASE`: a long random passphrase. Save it in your password
+     manager; without it a backup can't be opened.
+2. Actions → "Weekly backup" → **Run workflow** once to check it.
+
+Every Sunday it dumps the database and the list of stored files, restores
+them into a fresh database to prove the backup works, encrypts it (the
+repository is public, so it is never stored unencrypted) and keeps it for 90
+days. Restoring is in `docs/RUNBOOK.md`.
+
+## Docker
+
+For local development or hosting outside Vercel (`Dockerfile`,
+`docker-compose.yml`). The Supabase stack comes from the Supabase CLI:
+
+```bash
+npx supabase start              # local database, auth, storage
+cp .env.example .env.local      # fill in the keys `supabase start` printed
+set -a; . ./.env.local; set +a
+docker compose up --build       # http://127.0.0.1:3000
+```
+
+CI builds the image and checks the container on every push.
+
+## Operations
+
+- `docs/ENGINEERING.md`: the 111-item production checklist, targets (SLOs),
+  monitoring, measurements and costs.
+- `docs/RUNBOOK.md`: monitoring setup, incidents, restoring, rotating keys, DNS.
+- `docs/POSTMORTEM_TEMPLATE.md`: for writing up incidents.
+- `supabase/rollbacks/`: how to reverse a migration.
+- `node scripts/load/measure.mjs https://<domain>`: latency and throughput.

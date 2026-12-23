@@ -5,6 +5,33 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 10: Hardening (2026-12-23)
+
+- `docs/ENGINEERING.md` covers all 111 checklist items, with SLOs, SLIs and
+  the error budget, an observability summary, query plans, load
+  measurements and costs. New `docs/RUNBOOK.md` and
+  `docs/POSTMORTEM_TEMPLATE.md`.
+- Security: full Content-Security-Policy (no nonces, so pages stay static);
+  `Cross-Origin-Opener-Policy`; origin check on the funnel beacon. End-to-end
+  tests now fail on any CSP violation.
+- Reliability: 10-second timeouts on every database call; order creation
+  retries on deadlock; scheduled tasks take a Postgres lease so they never
+  run twice; daily cleanup of uploads nothing uses.
+- Alerts to the owner email (once a day per kind): failed background jobs,
+  stuck queue, failing emails, reconciliation not running.
+- Admin: live notices for payments received or failed, payment problems and
+  contact messages (as well as new orders); schema version in Settings.
+- Observability: OpenTelemetry tracing (`@vercel/otel`) with a span per
+  queue job; Vercel Analytics and Speed Insights (only on Vercel).
+- Database: trigram indexes for admin order search (21 ms → 0.5 ms at
+  20,000 orders).
+- Recovery: weekly encrypted off-site backup with an automatic restore test
+  (GitHub Actions); CI runs the same dump-and-restore on every push.
+  Rollback scripts for the newest migrations, tested in CI.
+- Docker: `Dockerfile` (standalone, non-root, health check) and
+  `docker-compose.yml`; CI builds and runs the image.
+- Load measurement script (`scripts/load/measure.mjs`).
+
 ### Step 9: Pixels (2026-12-22)
 
 - Cookie banner (Accept / No thanks) shown only when a pixel ID is set;

@@ -13,12 +13,14 @@ export const metadata: Metadata = { title: "Settings" };
 export default async function SettingsPage() {
   if (!(await requireOwnerPage())) return <OwnerOnly />;
   const supabase = await supabaseServer();
-  const [s, { data: flags }] = await Promise.all([
+  const [s, { data: flags }, { data: schema }] = await Promise.all([
     readSettings(["business_name", "whatsapp_number", "business_email", "contact_hours", "email_sender", "owner_alert_email",
       "meta_pixel_id", "tiktok_pixel_id", "paystack_public_key", "payment_expiry_minutes",
       "meta_test_event_code", "tiktok_test_event_code", "cod_purchase_event"]),
     supabase.from("feature_flags").select("key, enabled, description").order("key"),
+    supabase.rpc("admin_schema_version"),
   ]);
+  const schemaInfo = (schema ?? {}) as { version?: string | null; count?: number };
   const whatsapp = settingText(s.whatsapp_number);
   return (
     <div className="space-y-4">
@@ -89,6 +91,15 @@ export default async function SettingsPage() {
             </li>
           ))}
         </ul>
+      </Card>
+
+      <Card title="Version">
+        <p data-testid="schema-version">
+          Database schema: <strong>{schemaInfo.version ?? "unknown"}</strong> ({schemaInfo.count ?? 0} migrations applied)
+        </p>
+        <p className="text-sm text-muted">
+          App: {process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local build"}. Changes are listed in docs/CHANGELOG.md.
+        </p>
       </Card>
     </div>
   );

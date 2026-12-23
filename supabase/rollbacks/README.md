@@ -1,0 +1,20 @@
+# Rolling back database migrations
+
+Policy (item 55): **roll forward** is the default. A bad migration is fixed by
+a new migration, because the hosted database may already hold data written
+under the new schema. Use a rollback script only for a migration that was
+just applied and is breaking the site.
+
+| Migration | Reversal |
+|---|---|
+| `20261222180000_hardening` | `20261222180000_hardening.down.sql` (tested in CI's database job) |
+| `20261222170000_pixels` | `20261222170000_pixels.down.sql` (tested in CI's database job) |
+| `20261222160000_admin` and earlier | No down script: they create the core tables that hold orders and payments. Reverse with a forward migration, or restore the database (docs/RUNBOOK.md, "Restore the database"). Dropping them would delete business records. |
+
+To roll back the newest migration on the hosted project:
+
+1. Vercel → Deployments → promote the previous deployment (Instant Rollback),
+   so no running code depends on the new schema.
+2. Supabase → SQL editor: run the `.down.sql` file.
+3. Same place: `delete from supabase_migrations.schema_migrations where version = '<timestamp>';`
+4. Revert the migration's commit in git, so the next deploy doesn't re-apply it.

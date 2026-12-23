@@ -1,6 +1,7 @@
 "use server";
 
 import { expireNow } from "@/lib/cache";
+import { withDbRetry } from "@/lib/db-retry";
 import { z } from "zod";
 import { repriceCart, storefrontFlags } from "@/lib/cart/server";
 import type { PricedCart } from "@/lib/cart/pricing";
@@ -86,7 +87,8 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
 
   const unlisted = data.areaId === UNLISTED_AREA;
   const db = supabaseAdmin();
-  const { data: created, error } = await db.rpc("create_order", {
+  // Safe to retry: the idempotency key makes a repeat return the same order.
+  const { data: created, error } = await withDbRetry("create_order", () => db.rpc("create_order", {
     p: {
       idempotency_key: data.idempotencyKey,
       customer_name: data.customerName,
@@ -101,7 +103,7 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
       payment_method: data.paymentMethod,
       items: cart.lines.map((line) => ({ product_id: line.productId, quantity: line.quantity })),
     },
-  });
+  }));
 
   if (error) {
     const mapped = parseDbError(error);

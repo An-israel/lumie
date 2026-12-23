@@ -445,6 +445,39 @@ begin
 end;
 $$;
 
+
+-- Step 10: cron leases, health, orphaned media, schema version.
+do $$
+declare
+  owner_id uuid := (select id from public.profiles where role = 'owner' limit 1);
+  h jsonb;
+begin
+  perform pg_temp.assert(public.claim_cron('test-task', 60), 'first claim wins');
+  perform pg_temp.assert(not public.claim_cron('test-task', 60), 'second claim while held loses');
+  perform public.release_cron('test-task');
+  perform pg_temp.assert(public.claim_cron('test-task', 60), 'claim after release wins');
+
+  h := public.system_health();
+  perform pg_temp.assert(h ? 'dead_letter' and h ? 'queue_stuck' and h ? 'email_failures_1h', 'health has the alert fields');
+
+  insert into storage.objects (bucket_id, name, created_at) values
+    ('media', 'products/x/orphan.jpg', now() - interval '3 days'),
+    ('media', 'products/x/fresh.jpg', now()),
+    ('media', 'products/x/used.jpg', now() - interval '3 days');
+  update public.products set images = array['http://127.0.0.1/storage/v1/object/public/media/products/x/used.jpg']
+   where id = (select id from public.products limit 1);
+  perform pg_temp.assert((select array_agg(n) from public.orphaned_media(100) n) = array['products/x/orphan.jpg'], 'only old, unreferenced files are orphans');
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+  perform pg_temp.assert(public.admin_schema_version() ? 'version', 'owner sees the schema version');
+  perform set_config('request.jwt.claims', '{"aal":"aal1"}', true);
+  perform pg_temp.expect_error('select public.admin_schema_version()', 'not_allowed');
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
 rollback;
 
 select 'ALL DATABASE TESTS PASSED' as result;

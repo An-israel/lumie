@@ -1,9 +1,12 @@
 import "server-only";
+import { SpanStatusCode, trace } from "@opentelemetry/api";
 import { logger } from "@/lib/logger";
 import { handleDomainEvent, handleEmailJob, type EmailJob } from "@/lib/email/events";
 import { verifyAndRecord } from "@/lib/payments/service";
 import { handlePixelJob, queuePixelJobs, type PixelJob } from "@/lib/pixels/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+
+const tracer = trace.getTracer("lumie-jobs");
 
 type Job = { id: number; type: string; payload: Record<string, unknown>; attempts: number };
 type Handler = (job: Job) => Promise<void>;
@@ -42,14 +45,19 @@ export async function runJobs(budgetMs = 45_000): Promise<{ done: number; failed
     const jobs = (data ?? []) as Job[];
     if (jobs.length === 0) break;
     for (const job of jobs) {
+      const span = tracer.startSpan(`job ${job.type}`, { attributes: { "lumie.job.id": job.id, "lumie.job.attempts": job.attempts } });
       try {
         await HANDLERS[job.type](job);
+        span.setStatus({ code: SpanStatusCode.OK });
         await db.rpc("complete_job", { p_id: job.id });
         done++;
       } catch (err) {
         await db.rpc("fail_job", { p_id: job.id, p_error: (err as Error).message });
         logger.warn({ job: job.id, type: job.type, attempts: job.attempts, err: (err as Error).message }, "job failed");
+        span.setStatus({ code: SpanStatusCode.ERROR, message: (err as Error).message });
         failed++;
+      } finally {
+        span.end();
       }
     }
   }

@@ -53,6 +53,12 @@ jobs:
         run: npx supabase db lint --level error
       - name: Database tests
         run: npm run test:db
+      - name: Rollback scripts reverse cleanly, and the migrations re-apply
+        run: |
+          DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          for f in 20261222180000_hardening 20261222170000_pixels; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/rollbacks/$f.down.sql; done
+          for f in 20261222170000_pixels 20261222180000_hardening; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/migrations/$f.sql; done
+          npm run test:db
 
       - name: Point the app at local Supabase
         run: |
@@ -137,6 +143,26 @@ jobs:
         run: |
           set -a; . ./.env.local; set +a
           E2E_BASE_URL=http://127.0.0.1:3001 npx playwright test
+      - name: Backup and restore check (item 84), on the test orders just created
+        run: |
+          DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+          scripts/backup/dump.sh "$DB" /tmp/backup
+          scripts/backup/restore-check.sh /tmp/backup "$DB"
+      - name: Docker image builds and serves (item 7)
+        run: |
+          set -a; . ./.env.local; set +a
+          docker build --network host \
+            --build-arg NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL" \
+            --build-arg NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
+            --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
+            --secret id=service_role,env=SUPABASE_SERVICE_ROLE_KEY -t lumie:ci .
+          docker run -d --name lumie-ci --network host --env-file .env.local -e PORT=3002 lumie:ci
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:3002/api/health/ready && break; sleep 1; done
+          curl -sf http://127.0.0.1:3002/api/health/ready
+          curl -sf -o /dev/null http://127.0.0.1:3002/ && echo "home page served by the container"
+          # No secret may be baked into the image.
+          ! docker history --no-trunc lumie:ci | grep -q "$SUPABASE_SERVICE_ROLE_KEY"
+          docker rm -f lumie-ci
       - name: Server log
         if: always()
         run: tail -n 60 /tmp/next.log /tmp/next-e2e.log /tmp/mock-paystack.log /tmp/mock-resend.log /tmp/mock-ads.log || true

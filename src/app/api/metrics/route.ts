@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { callerFingerprint, rateLimit } from "@/lib/rate-limit";
+import { isSameOrigin } from "@/lib/same-origin";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 
 // Funnel beacon (no personal data). Always answers 204 so a beacon never
@@ -13,6 +14,7 @@ const schema = z.object({
 
 export async function POST(request: Request) {
   const done = new Response(null, { status: 204 });
+  if (!isSameOrigin(request)) return new Response(null, { status: 403 });
   const raw = await request.text().catch(() => "");
   if (raw.length > 300) return done;
   let parsed;

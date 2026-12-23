@@ -12,7 +12,11 @@ export function supabaseAdmin(): SupabaseClient {
   const env = serverEnv();
   client = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { "x-application-name": "lumie-web" } },
+    // Every database call gives up after 10 s instead of hanging a request.
+    global: {
+      headers: { "x-application-name": "lumie-web" },
+      fetch: (input, init) => fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(10_000) }),
+    },
   });
   return client;
 }
