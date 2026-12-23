@@ -2,28 +2,48 @@
 
 Idea: "Cool air, even when the light goes." Calm, night-friendly, mobile-first.
 
+## Brand
+
+Logo and colours are the owner's (2026-12-23). The logo symbol is a square
+burst of rays around a round centre; files are in `docs/brand/` (SVG and
+PNG, on navy, on white, transparent, profile photo) and the code uses
+`src/components/brand/logo.tsx`.
+
+- On navy (header, footer, admin bar, share image, favicon): yellow symbol, white "Lumie".
+- On white (admin sign-in, the logo-on-white file): blue symbol, navy "Lumie".
+- Favicon and WhatsApp/profile photo: yellow symbol on a navy square.
+
 ## Colour tokens and contrast (WCAG AA)
+
+| Token | Hex | Use |
+|---|---|---|
+| night | `#0A1628` | Header, hero, footer, dark sections |
+| glow | `#FFF47D` | The light: logo on navy, highlights (with night text) |
+| action / breeze-strong | `#0066FF` | "Order now" button, links and focus rings on white |
+| breeze | `#00E5FF` | The air motif; text on navy only |
+| white, mist, ink, muted | `#FFFFFF`, `#F6F8FB`, `#1A1F2B`, `#5B6472` | Pages, alternate sections, body and secondary text |
 
 | Pair | Ratio | Use |
 |---|---|---|
 | ink `#1A1F2B` on white | 16.47 | Body text |
-| ink on mist `#F3F6FA` | 15.20 | Body text in alternate sections |
+| ink on mist `#F6F8FB` | 15.48 | Body text in alternate sections |
 | muted `#5B6472` on white | 5.98 | Secondary text |
-| muted on mist | 5.52 | Secondary text in alternate sections |
-| white on night `#0F1B2D` | 17.28 | Header, hero, footer |
-| breeze `#3FA9F5` on night | 6.75 | Highlights on dark sections |
-| glow `#FFC94D` on night | 11.29 | Light motif, small accents |
-| **night on action `#1DB954`** | **6.68** | The "Order now" button text |
-| breeze-strong `#0A66A8` on white | 6.04 | Links on white |
-| breeze-strong on mist | 5.57 | Links in alternate sections |
+| muted on mist | 5.62 | Secondary text in alternate sections |
+| white on night | 18.13 | Header, hero, footer |
+| breeze on night | 11.79 | Highlights and links on dark sections |
+| glow on night | 15.96 | Logo, light motif |
+| night on glow | 15.96 | Placeholders, notices, TEST MODE bar |
+| **white on action `#0066FF`** | **4.83** | The "Order now" button text (bold, large) |
+| action against night | 3.75 | Button edge on dark sections (non-text, needs 3:1) |
+| breeze-strong on white | 4.83 | Links on white |
+| breeze-strong on mist | 4.54 | Links in alternate sections (mist was lightened from `#F3F6FA` so the brand blue passes) |
 
 Pairs that fail and are not used:
 
 | Pair | Ratio | Instead |
 |---|---|---|
-| white on action | 2.59 | Night text on the green button |
-| breeze on white | 2.56 | breeze-strong for links; breeze only as a motif or on night |
-| glow on white | 1.53 | Glow never used as text on white |
+| breeze on white | 1.54 | breeze-strong for links; breeze only on night |
+| glow on white | 1.14 | Glow never used as text or a button on white |
 
 ## Rules
 

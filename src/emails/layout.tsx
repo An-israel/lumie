@@ -1,15 +1,15 @@
-import { Body, Button, Container, Head, Heading, Hr, Html, Link, Preview, Section, Text } from "@react-email/components";
+import { Body, Button, Container, Head, Heading, Hr, Html, Img, Link, Preview, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 import { formatNaira } from "@/lib/money";
 import type { Brand, EmailOrder } from "./types";
 
-// Lumie's colours (docs/DESIGN.md), inline for email clients.
+// Lumie's brand colours (docs/DESIGN.md), inline for email clients.
 export const colours = {
-  night: "#0f1b2d",
-  breezeStrong: "#0a66a8",
-  glow: "#ffc94d",
-  action: "#1db954",
-  mist: "#f3f6fa",
+  night: "#0a1628",
+  breezeStrong: "#0066ff",
+  glow: "#fff47d",
+  action: "#0066ff",
+  mist: "#f6f8fb",
   ink: "#1a1f2b",
   muted: "#5b6472",
   white: "#ffffff",
@@ -50,7 +50,9 @@ export function Layout({
       <Body style={{ backgroundColor: colours.mist, fontFamily: font, margin: 0, padding: "16px 0" }}>
         <Container style={{ backgroundColor: colours.white, borderRadius: "12px", maxWidth: "560px", margin: "0 auto", overflow: "hidden" }}>
           <Section style={{ backgroundColor: colours.night, padding: "16px 24px" }}>
-            <Text style={{ color: colours.white, fontSize: "22px", fontWeight: 800, margin: 0 }}>
+            <Text style={{ color: colours.white, fontSize: "22px", fontWeight: 800, margin: 0, lineHeight: "28px" }}>
+              {/* PNG, not SVG: Gmail and Outlook don't show SVG images. */}
+              <Img src={`${brand.siteUrl}/brand/lumie-mark-yellow-56.png`} width="28" height="28" alt="" style={{ display: "inline-block", verticalAlign: "-6px", marginRight: "8px" }} />
               {brand.businessName}
               {audience === "owner" && <span style={{ color: colours.glow, fontSize: "14px", fontWeight: 700 }}>{"  "}Owner alert</span>}
             </Text>
@@ -63,7 +65,7 @@ export function Layout({
             <Section style={{ marginTop: "24px" }}>
               <Button
                 href={href}
-                style={{ backgroundColor: colours.action, color: colours.night, borderRadius: "999px", fontSize: "16px", fontWeight: 700, padding: "14px 24px" }}
+                style={{ backgroundColor: colours.action, color: colours.white, borderRadius: "999px", fontSize: "16px", fontWeight: 700, padding: "14px 24px" }}
               >
                 {whatsappTo ? "WhatsApp the customer" : audience === "owner" ? "Open WhatsApp" : "Chat with us on WhatsApp"}
               </Button>

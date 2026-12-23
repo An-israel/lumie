@@ -361,7 +361,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
         {codAllowed && (
           <label className="flex min-h-tap cursor-pointer items-start gap-3 rounded-xl border-2 border-mist p-4 has-[:checked]:border-breeze-strong">
             <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === "cod"}
-              onChange={() => choosePayment("cod")} className="mt-1 h-5 w-5 accent-[#0A66A8]" />
+              onChange={() => choosePayment("cod")} className="mt-1 h-5 w-5 accent-breeze-strong" />
             <span>
               <span className="block font-semibold">Pay on delivery (Lagos only)</span>
               <span className="text-sm text-muted">Cash or transfer to the rider when your order arrives.</span>
@@ -371,7 +371,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
         {paystackAllowed && (
           <label className="flex min-h-tap cursor-pointer items-start gap-3 rounded-xl border-2 border-mist p-4 has-[:checked]:border-breeze-strong">
             <input type="radio" name="paymentMethod" value="paystack" checked={paymentMethod === "paystack"}
-              onChange={() => choosePayment("paystack")} className="mt-1 h-5 w-5 accent-[#0A66A8]" />
+              onChange={() => choosePayment("paystack")} className="mt-1 h-5 w-5 accent-breeze-strong" />
             <span>
               <span className="block font-semibold">Pay now with card, transfer or USSD</span>
               <span className="block text-sm text-muted">

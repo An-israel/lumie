@@ -5,6 +5,17 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Brand: owner's logo and colours (2026-12-23)
+
+- Logo symbol (`docs/brand/`) in the header, footer, admin bar, admin
+  sign-in, emails, share image, favicon and iPhone home-screen icon.
+- Colours: night `#0A1628`, glow yellow `#FFF47D`, brand blue `#0066FF`
+  ("Order now" button and links), cyan `#00E5FF` (air motif on navy).
+  Mist lightened to `#F6F8FB` so blue links pass contrast there. Every pair
+  is checked in `docs/DESIGN.md`.
+- Brand kit in `docs/brand/`: SVG symbols in four colours, logo on navy, on
+  white and transparent, profile photo 512 and 1024 px.
+
 ### Step 11: Launch preparation (2026-12-23)
 
 - `docs/LAUNCH.md`: every launch step in order, who does it, and the

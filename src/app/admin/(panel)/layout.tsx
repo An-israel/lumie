@@ -5,6 +5,7 @@ import { RealtimeOrders } from "@/components/admin/realtime-orders";
 import { requireStaff } from "@/lib/admin/session";
 import { isPaystackTestMode } from "@/lib/env";
 import { signOut } from "../login/actions";
+import { LogoMark } from "@/components/brand/logo";
 
 async function Shell({ children }: { children: React.ReactNode }) {
   const session = await requireStaff();
@@ -15,7 +16,10 @@ async function Shell({ children }: { children: React.ReactNode }) {
         <p className="bg-glow px-4 py-2 text-center font-bold text-night">TEST MODE: Paystack test keys, no real money.</p>
       )}
       <header className="flex items-center justify-between gap-3 bg-night px-4 py-3 text-white">
-        <Link href="/admin" className="text-lg font-extrabold text-white no-underline">Lumie admin</Link>
+        <Link href="/admin" className="inline-flex items-center gap-2 text-lg font-extrabold text-white no-underline">
+          <LogoMark className="h-6 w-6 text-glow" />
+          Lumie admin
+        </Link>
         <div className="flex items-center gap-3 text-sm">
           <span>{session.name} · {session.role === "owner" ? "Owner" : "Staff"}</span>
           <form action={signOut}><button type="submit" className="underline">Sign out</button></form>

@@ -81,7 +81,7 @@ export function AreaPicker({ options, value, unlistedText, onChange, onUnlistedT
                   value={option.area_id}
                   checked={value === option.area_id}
                   onChange={() => onChange(option.area_id)}
-                  className="h-5 w-5 accent-[#0A66A8]"
+                  className="h-5 w-5 accent-breeze-strong"
                 />
                 <span>{option.area_name}</span>
               </label>
@@ -96,7 +96,7 @@ export function AreaPicker({ options, value, unlistedText, onChange, onUnlistedT
             value={UNLISTED_AREA}
             checked={value === UNLISTED_AREA}
             onChange={() => onChange(UNLISTED_AREA)}
-            className="h-5 w-5 accent-[#0A66A8]"
+            className="h-5 w-5 accent-breeze-strong"
           />
           <span>My area isn&apos;t listed</span>
         </label>

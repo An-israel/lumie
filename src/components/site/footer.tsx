@@ -3,6 +3,7 @@ import { CookieSettingsButton } from "@/components/pixels/pixels";
 import { Fact } from "./fact";
 import { WhatsAppLink } from "./whatsapp-button";
 import { formatNigerianPhone } from "@/lib/phone";
+import { Logo } from "@/components/brand/logo";
 
 const POLICIES = [
   { href: "/track", label: "Track my order" },
@@ -26,7 +27,7 @@ export function SiteFooter({
     <footer className="bg-night pb-24 text-white/85">
       <div className="mx-auto grid max-w-5xl gap-8 px-4 py-10 sm:grid-cols-3">
         <div>
-          <p className="text-lg font-extrabold text-white">Lumie</p>
+          <p className="text-lg text-white"><Logo /></p>
           <p className="mt-2 text-sm">Rechargeable fans for Lagos power cuts. Cool air, even when the light goes.</p>
         </div>
         <div className="text-sm">

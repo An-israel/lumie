@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
 /*
- * Lumie design tokens: "Cool air, even when the light goes."
+ * Lumie brand colours (owner's palette, 2026-12-23): "Cool air, even when the light goes."
  * Contrast (WCAG AA) is checked in docs/DESIGN.md:
- *   - The action green carries night-coloured text (6.68:1); white text on it fails (2.59:1).
- *   - Breeze blue is for the air motif and for text on night (6.75:1). Links on
- *     white use breeze-strong (6.04:1), because breeze on white fails (2.56:1).
- *   - Glow is an accent only, never text on white (1.53:1).
+ *   - Action blue carries white text (4.83:1); it also stands apart from night (3.75:1).
+ *   - Breeze cyan is for the air motif and for text on night (11.79:1), never on white (1.54:1).
+ *   - Links and focus rings on white use breeze-strong, the brand blue (4.83:1).
+ *   - Glow yellow is the light motif: the logo on night (15.96:1), highlights with
+ *     night text; never text on white (1.14:1).
  */
 @theme {
-  --color-night: #0f1b2d;
-  --color-breeze: #3fa9f5;
-  --color-breeze-strong: #0a66a8;
-  --color-glow: #ffc94d;
-  --color-action: #1db954;
-  --color-action-ink: #0f1b2d;
+  --color-night: #0a1628;
+  --color-breeze: #00e5ff;
+  --color-breeze-strong: #0066ff;
+  --color-glow: #fff47d;
+  --color-action: #0066ff;
+  --color-action-ink: #ffffff;
   --color-white: #ffffff;
-  --color-mist: #f3f6fa;
+  --color-mist: #f6f8fb;
   --color-ink: #1a1f2b;
   --color-muted: #5b6472;
 
