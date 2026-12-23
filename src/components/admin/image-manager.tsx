@@ -14,6 +14,7 @@ export function ImageManager({
   legend = "Photos",
   max = 12,
   hint = "Square photos look best. Up to 12, 5 MB each. Save the product after adding.",
+  emptyText = "No photos yet. The site shows a placeholder.",
 }: {
   name: string;
   initial: string[];
@@ -22,6 +23,7 @@ export function ImageManager({
   legend?: string;
   max?: number;
   hint?: string;
+  emptyText?: string;
 }) {
   const [images, setImages] = useState(initial);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,7 @@ export function ImageManager({
     <fieldset>
       <legend className="font-semibold">{legend}</legend>
       <input type="hidden" name={name} value={JSON.stringify(images)} />
-      {images.length === 0 && <p className="text-sm text-muted">No photos yet. The site shows a placeholder.</p>}
+      {images.length === 0 && <p className="text-sm text-muted">{emptyText}</p>}
       <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {images.map((src, index) => (
           <li key={src} className="rounded-lg border border-mist p-2">

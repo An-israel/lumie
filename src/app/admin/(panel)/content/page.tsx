@@ -57,6 +57,7 @@ export default async function ContentPage() {
             folder="home"
             legend="Slideshow photos"
             max={6}
+            emptyText="No slideshow photos yet. The home page shows the blackout video, else the product photos, else the logo."
             initial={Array.isArray(settings.hero_slides) ? (settings.hero_slides as unknown[]).filter((u): u is string => typeof u === "string") : []}
             hint="Up to 6 photos; they fade from one to the next. Wide photos (about 16:9, 1600 px wide) with the fan near the middle look best. Save the home page after adding."
           />
