@@ -19,7 +19,7 @@ test.beforeEach(async () => {
 async function checkoutWithPaystack(page: Page, phone: string, area = "Ibadan") {
   await addFanToCart(page);
   await fillCheckout(page, { phone, area, email: `buyer${phone.slice(-4)}@example.com` });
-  const payNow = page.getByLabel(/Pay now with card/);
+  const payNow = page.getByLabel(/Pay now online with Paystack/);
   await expect(payNow).toBeVisible();
   await payNow.check();
   await expect(page.getByText("Test mode: no real money is taken.")).toBeVisible();

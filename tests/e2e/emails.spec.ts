@@ -68,7 +68,7 @@ test("Paystack: payment received email after the verified webhook, not before", 
   const customer = "emails-paid@example.com";
   await addFanToCart(page);
   await fillCheckout(page, { phone: "08032000002", area: "Ibadan", email: customer });
-  await page.getByLabel(/Pay now with card/).check();
+  await page.getByLabel(/Pay now online with Paystack/).check();
   await page.getByRole("button", { name: "Place order and pay" }).click();
   await expect(page.getByRole("heading", { name: "Paystack test checkout (CI stand-in)" })).toBeVisible({ timeout: 15_000 });
   const [order] = await ordersForPhone("+2348032000002");
