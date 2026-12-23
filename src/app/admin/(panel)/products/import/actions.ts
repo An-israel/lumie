@@ -16,7 +16,7 @@ const item = z.object({
   price_naira: z.number().int().min(1).max(10_000_000),
   description: z.string().max(4000),
   sort_order: z.number().int().min(0).max(100_000),
-  images: z.array(z.string().max(400)).min(1).max(12),
+  images: z.array(z.string().max(400)).max(12), // none: imported hidden until photos are added
   supplier_url: z.string().regex(/^https:\/\//).max(300).optional(),
   supplier_price_naira: z.number().int().min(1).max(10_000_000).optional(),
   // Private sourcing notes for the owner (second market price, margin…), never shown to buyers.
