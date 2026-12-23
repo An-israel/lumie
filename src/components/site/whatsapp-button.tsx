@@ -29,7 +29,7 @@ export function WhatsAppButton({
       target={href.startsWith("https") ? "_blank" : undefined}
       rel="noopener"
       aria-label="Chat with Lumie on WhatsApp"
-      className={`fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-night shadow-lg ${
+      className={`fixed right-4 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-action text-white shadow-lg ring-2 ring-white hover:brightness-110 ${
         raised ? "bottom-24" : "bottom-4"
       }`}
     >

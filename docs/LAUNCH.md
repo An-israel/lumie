@@ -55,6 +55,8 @@ yourself in the admin (marked **admin**):
 
 ## 3. Hosting (you)
 
+Full click-by-click version: `docs/VERCEL.md`.
+
 1. Vercel → **Add New → Project** → import `An-israel/lumie`. Framework: Next.js (detected).
 2. Environment variables (Production and Preview), from `.env.example`:
    `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,

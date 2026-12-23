@@ -5,6 +5,12 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Vercel guide and blue WhatsApp button (2026-12-23)
+
+- `docs/VERCEL.md`: step-by-step setup (database, Vercel project, every
+  environment variable, region, first owner, troubleshooting).
+- The floating WhatsApp button uses brand blue with a white ring (owner's request).
+
 ### Home page redesign: "Blue stage" hero (2026-12-23)
 
 - New hero chosen by the owner: rounded brand-blue block, "Light off. Breeze on."
