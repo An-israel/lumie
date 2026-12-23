@@ -56,8 +56,8 @@ jobs:
       - name: Rollback scripts reverse cleanly, and the migrations re-apply
         run: |
           DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-          for f in 20261223130000_api_grants 20261223120000_catalogue 20261223110000_hero 20261223100000_launch 20261222180000_hardening 20261222170000_pixels; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/rollbacks/$f.down.sql; done
-          for f in 20261222170000_pixels 20261222180000_hardening 20261223100000_launch 20261223110000_hero 20261223120000_catalogue 20261223130000_api_grants; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/migrations/$f.sql; done
+          for f in 20261223140000_published 20261223130000_api_grants 20261223120000_catalogue 20261223110000_hero 20261223100000_launch 20261222180000_hardening 20261222170000_pixels; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/rollbacks/$f.down.sql; done
+          for f in 20261222170000_pixels 20261222180000_hardening 20261223100000_launch 20261223110000_hero 20261223120000_catalogue 20261223130000_api_grants 20261223140000_published; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/migrations/$f.sql; done
           npm run test:db
 
       - name: Point the app at local Supabase
@@ -83,8 +83,8 @@ jobs:
             echo "META_API_BASE_URL=http://127.0.0.1:4030"
             echo "TIKTOK_API_BASE_URL=http://127.0.0.1:4030"
           } > .env.local
-      - name: Preview data (stock only, for the in-stock layout; facts stay placeholders)
-        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "update public.products set stock_on_hand = 25"
+      - name: Preview data (artificial test products, published)
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f scripts/ci/test-catalogue.sql
       - name: Cache Next.js build
         uses: actions/cache@v4
         with:
@@ -117,8 +117,6 @@ jobs:
       - name: Test data and rebuild for end-to-end tests
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "
-            update public.products set price_kobo = 1234500, stock_on_hand = 25 where slug = 'rechargeable-table-fan';
-            update public.products set price_kobo = 600000, bundle_price_kobo = 500000, stock_on_hand = 25 where slug = 'handheld-fan';
             -- Ibadan active with a test fee and pay on delivery wrongly switched on,
             -- to prove checkout still never offers pay on delivery outside Lagos.
             update public.delivery_zones set is_active = true, fee_kobo = 600000, cod_allowed = true where name = 'Ibadan';

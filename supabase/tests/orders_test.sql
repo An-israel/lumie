@@ -38,8 +38,24 @@ returns jsonb language sql as $$
 $$;
 
 -- Test fixtures: real-looking prices and stock for the placeholder products.
-update public.products set price_kobo = 3500000, stock_on_hand = 50 where slug = 'rechargeable-table-fan';
-update public.products set price_kobo = 800000, bundle_price_kobo = 700000, stock_on_hand = 50 where slug = 'handheld-fan';
+-- The starter products can't be published as seeded (placeholder name, no
+-- facts), and an unpublished product can't be ordered.
+do $$
+begin
+  perform pg_temp.expect_error($q$update public.products set is_published = true where slug = 'rechargeable-table-fan'$q$, 'not_publishable');
+  perform pg_temp.assert(public.product_publish_missing(p) = array['price', 'photo', 'runtime per speed', 'what''s in the box',
+    'remove placeholder text from the name or description'], 'the guard names every missing fact')
+    from public.products p where slug = 'rechargeable-table-fan';
+end;
+$$;
+update public.products set name = 'Test table fan', description = 'Test product.', price_kobo = 3500000, stock_on_hand = 50,
+  images = array['https://example.com/a.jpg'],
+  specs = specs || '{"runtimes":[{"speed":"Speed 1","hours":9}],"in_the_box":["Fan"]}'::jsonb, is_published = true
+  where slug = 'rechargeable-table-fan';
+update public.products set name = 'Test handheld fan', description = 'Test add-on.', price_kobo = 800000, bundle_price_kobo = 700000, stock_on_hand = 50,
+  images = array['https://example.com/b.jpg'],
+  specs = specs || '{"runtimes":[{"speed":"Speed 1","hours":5}],"in_the_box":["Fan"]}'::jsonb, is_published = true
+  where slug = 'handheld-fan';
 
 do $$
 declare
@@ -129,11 +145,15 @@ begin
   perform pg_temp.expect_error(format('select public.create_order(%L::jsonb)',
     pg_temp.order_payload('test-key-unlisted-02', null, 'paystack', items, 'a@b.co', 'Festac Town')), 'unlisted_area_cod_only');
 
-  -- A product with no price yet can never be ordered.
-  update public.products set price_kobo = null where id = fan;
+  -- A published product can't lose its price; an unpublished one can't be ordered.
+  perform pg_temp.expect_error(format('update public.products set price_kobo = null where id = %L', fan), 'not_publishable');
+  update public.products set is_published = false where id = fan;
   perform pg_temp.expect_error(format('select public.create_order(%L::jsonb)',
     pg_temp.order_payload('test-key-noprice-001', yaba, 'cod', items)), 'product_unavailable');
-  update public.products set price_kobo = 3500000 where id = fan;
+  set local role anon;
+  perform pg_temp.assert(not exists (select 1 from public.products where id = fan), 'visitors cannot see an unpublished product');
+  reset role;
+  update public.products set is_published = true where id = fan;
 
   -- Quantities outside 1..20 are rejected.
   perform pg_temp.expect_error(format('select public.create_order(%L::jsonb)',
@@ -538,7 +558,7 @@ begin
 
   set local role anon;
   perform pg_temp.expect_error('select count(*) from public.product_sources', 'permission denied');
-  perform pg_temp.assert((select category from public.products where id = pid) = 'handheld-fan', 'visitors can read the category');
+  perform pg_temp.assert(not exists (select 1 from public.products where id = pid), 'imported products stay hidden until published');
   reset role;
 
   if staff_id is not null then

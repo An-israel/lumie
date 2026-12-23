@@ -12,7 +12,7 @@ export async function repriceCart(lines: CartLine[]): Promise<PricedCart | null>
     // The cart's own products, plus the add-on so the bundle card can be offered.
     db
       .from("products")
-      .select("id, slug, name, type, price_kobo, bundle_price_kobo, is_active, images, stock_on_hand, stock_reserved")
+      .select("id, slug, name, type, price_kobo, bundle_price_kobo, is_active, is_published, images, stock_on_hand, stock_reserved")
       .or(`id.in.(${ids.length ? ids.join(",") : "00000000-0000-0000-0000-000000000000"}),type.eq.addon`),
     db.from("feature_flags").select("enabled").eq("key", "bundle_enabled").maybeSingle(),
   ]);
@@ -27,7 +27,8 @@ export async function repriceCart(lines: CartLine[]): Promise<PricedCart | null>
     type: row.type,
     price_kobo: row.price_kobo,
     bundle_price_kobo: row.bundle_price_kobo,
-    is_active: row.is_active,
+    // Hidden (unpublished) products count as unavailable, like the database does.
+    is_active: row.is_active && row.is_published,
     available: Math.max(0, row.stock_on_hand - row.stock_reserved),
     image: row.images?.[0] ?? null,
   }));

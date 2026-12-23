@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { adminAction, AdminInputError, check, intField, nairaField, text, type ActionContext, type ActionResult } from "@/lib/admin/action";
 import { isCategory } from "@/lib/catalog/categories";
+import { publishMissing } from "@/lib/catalog/publish";
 import type { ProductSpecs } from "@/lib/data/types";
 import { publicEnv } from "@/lib/env.public";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -33,33 +34,36 @@ const line = (value: string) => value.split(/\r?\n/).map((s) => s.trim()).filter
 const orNull = (value: string) => value || null;
 
 function specsFromForm(form: FormData, type: string): ProductSpecs {
+  // Only speeds with hours are kept: a fan with two speeds leaves speed 3 blank.
+  const runtimes = [1, 2, 3].flatMap((n) => {
+    const raw = text(form, `runtime_${n}`);
+    if (!raw) return [];
+    const hours = Number(raw);
+    if (!Number.isFinite(hours) || hours <= 0 || hours > 200) throw new AdminInputError("Runtimes must be hours, e.g. 6 or 7.5.");
+    return [{ speed: text(form, `runtime_${n}_label`, 40) || `Speed ${n}`, hours }];
+  });
+  const common = {
+    runtimes,
+    runtime_tested_by_lumie: form.get("runtime_tested_by_lumie") === "on",
+    in_the_box: line(text(form, "in_the_box", 1000)),
+  };
   if (type === "addon") {
     const specs = line(text(form, "spec_lines", 4000)).map((l) => {
       const [label, ...rest] = l.split(":");
       if (!rest.length) throw new AdminInputError(`Write each spec as "Label: value" — check "${l}".`);
       return { label: label.trim(), value: rest.join(":").trim() };
     });
-    return { specs };
+    return { ...common, specs };
   }
-  const showFanSpecs = form.get("show_fan_specs") === "on";
-  const runtimes = [1, 2, 3].map((n) => {
-    const raw = text(form, `runtime_${n}`);
-    const hours = raw ? Number(raw) : null;
-    if (hours != null && (!Number.isFinite(hours) || hours <= 0 || hours > 200)) throw new AdminInputError("Runtimes must be hours, e.g. 6 or 7.5.");
-    return { speed: text(form, `runtime_${n}_label`, 40) || `Speed ${n}`, hours };
-  });
   return {
+    ...common,
     size_inch: intField(form, "size_inch", { min: 1, max: 60 }),
     battery_mah: intField(form, "battery_mah", { min: 100, max: 100_000 }),
     light: orNull(text(form, "light", 120)),
-    runtimes,
-    runtime_tested_by_lumie: form.get("runtime_tested_by_lumie") === "on",
     charge_time: orNull(text(form, "charge_time", 60)),
-    in_the_box: line(text(form, "in_the_box", 1000)),
     dimensions: orNull(text(form, "dimensions", 80)),
     weight: orNull(text(form, "weight", 40)),
     warranty: orNull(text(form, "warranty", 300)),
-    show_fan_specs: showFanSpecs,
   };
 }
 
@@ -87,11 +91,22 @@ export async function saveDetails(_state: ActionResult, form: FormData): Promise
     if (!isCategory(category)) throw new AdminInputError("Choose the product type.");
     const photoRights = text(form, "photo_rights");
     if (!["own", "supplier_permission", "supplier_unconfirmed"].includes(photoRights)) throw new AdminInputError("Choose who owns the photos.");
+    const description = text(form, "description", 4000);
+    const specs = specsFromForm(form, type);
+    const images = imagesFromForm(form);
+    const publish = form.get("is_published") === "on";
+    if (publish) {
+      const supabase = await supabaseServer();
+      const { data: current } = await supabase.from("products").select("price_kobo").eq("id", text(form, "id")).maybeSingle();
+      const missing = publishMissing({ name, description, specs, images, price_kobo: current?.price_kobo ?? null });
+      if (missing.length) throw new AdminInputError(`Can't publish yet. Missing: ${missing.join(", ")}. Untick "Published" to save without publishing.`);
+    }
     await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), {
       name,
-      description: text(form, "description", 4000),
-      specs: specsFromForm(form, type),
-      images: imagesFromForm(form),
+      description,
+      specs,
+      images,
+      is_published: publish,
       low_stock_threshold: threshold,
       category,
       sort_order: intField(form, "sort_order", { min: 0, max: 100_000 }) ?? 1000,
@@ -119,6 +134,27 @@ export async function saveQuickPrice(_state: ActionResult, form: FormData): Prom
     if (!price) throw new AdminInputError("Enter a price above ₦0.");
     await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), { price_kobo: price });
     return "Price saved. It's live on the site now.";
+  });
+}
+
+/** Publish or hide a product (owner only). Hiding never deletes anything. */
+export async function setPublished(_state: ActionResult, form: FormData): Promise<ActionResult> {
+  return adminAction("owner", async (_session, ctx) => {
+    const id = text(form, "id");
+    const publish = text(form, "publish") === "yes";
+    if (publish) {
+      const supabase = await supabaseServer();
+      const { data: product } = await supabase
+        .from("products")
+        .select("name, description, price_kobo, images, specs")
+        .eq("id", id)
+        .maybeSingle();
+      if (!product) throw new AdminInputError("Reload the page and try again.");
+      const missing = publishMissing(product as Parameters<typeof publishMissing>[0]);
+      if (missing.length) throw new AdminInputError(`Can't publish yet. Missing: ${missing.join(", ")}.`);
+    }
+    await updateProduct(ctx, id, intField(form, "version", { min: 1 }), { is_published: publish });
+    return publish ? "Published. Buyers can see it now." : "Hidden from buyers. Nothing was deleted.";
   });
 }
 

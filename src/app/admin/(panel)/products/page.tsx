@@ -6,7 +6,7 @@ import { requireStaff } from "@/lib/admin/session";
 import { CATEGORIES } from "@/lib/catalog/categories";
 import { formatNaira, koboToNaira } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
-import { createProduct, saveQuickPrice, saveStock } from "./actions";
+import { createProduct, saveQuickPrice, saveStock, setPublished } from "./actions";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -15,7 +15,7 @@ export default async function ProductsPage() {
   const supabase = await supabaseServer();
   const { data: products } = await supabase
     .from("products")
-    .select("id, name, slug, type, category, sort_order, images, photo_rights, price_kobo, bundle_price_kobo, stock_on_hand, stock_reserved, low_stock_threshold, is_active, version")
+    .select("id, name, slug, type, category, sort_order, images, photo_rights, is_published, price_kobo, bundle_price_kobo, stock_on_hand, stock_reserved, low_stock_threshold, is_active, version")
     .order("sort_order")
     .order("name");
   const isOwner = session.role === "owner";
@@ -26,7 +26,7 @@ export default async function ProductsPage() {
         {isOwner && <Link href="/admin/products/import" className="font-semibold">Import products</Link>}
       </div>
       <p className="text-muted">
-        {(products ?? []).length} products. {isOwner ? "Change a price and press Save price: the site updates straight away." : "You can update stock counts."}
+        {(products ?? []).length} products, {(products ?? []).filter((p) => p.is_published).length} published. Only published products are shown to buyers. {isOwner ? "Change a price and press Save price: the site updates straight away." : "You can update stock counts."}
       </p>
       {CATEGORIES.map((category) => {
         const items = (products ?? []).filter((p) => p.category === category.slug);
@@ -52,12 +52,22 @@ export default async function ProductsPage() {
                       <h2 className="font-bold leading-snug">{isOwner ? <Link href={`/admin/products/${p.id}`}>{p.name}</Link> : p.name}</h2>
                       <p className="text-sm text-muted">
                         {p.type === "main" ? "" : "Bundle add-on · "}
-                        {p.is_active ? "On sale" : "Hidden"} · Price {p.price_kobo ? formatNaira(p.price_kobo) : "not set"}
+                        <span className={p.is_published && p.is_active ? "font-semibold text-[#067647]" : "font-semibold"}>
+                          {p.is_published ? (p.is_active ? "Published" : "Published, not available to order") : "Hidden"}
+                        </span>{" "}
+                        · Price {p.price_kobo ? formatNaira(p.price_kobo) : "not set"}
                         {p.bundle_price_kobo ? ` · Bundle ${formatNaira(p.bundle_price_kobo)}` : ""}
                         {p.photo_rights === "supplier_unconfirmed" ? " · Photo permission needed" : ""}
                       </p>
                       <p className={`text-sm ${low ? "font-semibold text-[#B42318]" : ""}`}>{available} available · {p.stock_reserved} held by open orders</p>
                     </div>
+                    {isOwner && (
+                      <ActionForm action={setPublished} submitLabel={p.is_published ? "Hide" : "Publish"} submitClassName={smallButton} className="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="version" value={p.version} />
+                        <input type="hidden" name="publish" value={p.is_published ? "no" : "yes"} />
+                      </ActionForm>
+                    )}
                     {isOwner && (
                       <ActionForm action={saveQuickPrice} submitLabel="Save price" submitClassName={smallButton} className="flex flex-wrap items-end gap-2">
                         <input type="hidden" name="id" value={p.id} />
@@ -92,7 +102,7 @@ export default async function ProductsPage() {
                 <select name="type" className={inputClass}><option value="main">Fan</option><option value="addon">Add-on</option></select>
               </label>
             </div>
-            <p className="text-sm text-muted">New products start hidden. Add details, photos and price, then switch “On sale”.</p>
+            <p className="text-sm text-muted">New products start hidden. Add details, photos and price, then press Publish.</p>
           </ActionForm>
         </Card>
       )}

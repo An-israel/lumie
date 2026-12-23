@@ -30,7 +30,7 @@ export default async function CategoryPage({ params }: PageProps<"/shop/[categor
       <div className="mt-6">
         <CategoryNav current={category.slug} />
       </div>
-      <p className="mt-6 text-sm text-muted">{products.length} products</p>
+      <p className="mt-6 text-sm text-muted">{products.length} {products.length === 1 ? "product" : "products"}</p>
       <div className="mt-3">
         {products.length ? (
           <ProductGrid products={products} priorityCount={4} />

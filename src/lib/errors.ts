@@ -19,6 +19,7 @@ const MESSAGES: Record<string, string> = {
   cancel_reason_required: "Please give a reason for cancelling.",
   owner_only: "Only the owner can do this.",
   owner_only_price: "Only the owner can change prices.",
+  not_publishable: "This product can't be published yet: it needs a price, a photo, runtime per speed and what's in the box, with no placeholder text.",
   last_owner: "Add another owner before removing this one.",
   order_expired: "This order's payment time has run out. Please place the order again.",
   order_not_awaiting_payment: "This order is not waiting for payment.",

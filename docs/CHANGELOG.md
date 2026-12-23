@@ -5,6 +5,18 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Buyer readiness (2026-12-23)
+
+1. **Published flag.** Products have `is_published` (default off). Buyers only
+   see products that are both available to order and published: home, shop,
+   category pages, product pages, sitemap, cart and `create_order` all check
+   it. Every existing product starts hidden; nothing is deleted. The owner
+   publishes from Admin › Products (Publish / Hide). A product can't be
+   published without a price, a photo, runtime per speed and what's in the
+   box, or with placeholder text; the admin names what is missing and the
+   database trigger `products_publish_guard` enforces the same rule.
+   Migration `20261223140000_published` (rollback tested in CI).
+
 ### Fix: first deploy on a new Supabase project (2026-12-23)
 
 - New Supabase projects no longer give the API roles access to new tables

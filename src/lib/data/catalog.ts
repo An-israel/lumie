@@ -27,6 +27,7 @@ export async function getActiveProducts(): Promise<Product[]> {
     .from("products")
     .select(PRODUCT_COLUMNS)
     .eq("is_active", true)
+    .eq("is_published", true)
     .order("sort_order")
     .order("name");
   if (error) throw new Error(`products: ${error.message}`);
@@ -42,6 +43,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     .select(PRODUCT_COLUMNS)
     .eq("slug", slug)
     .eq("is_active", true)
+    .eq("is_published", true)
     .maybeSingle();
   if (error) throw new Error(`product ${slug}: ${error.message}`);
   return data ? toProduct(data as ProductRow) : null;

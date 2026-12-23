@@ -129,14 +129,14 @@ test("staff cancel needs a reason and releases stock", async ({ page, browser })
 test("staff can count stock but not change prices", async ({ page }) => {
   await signIn(page, STAFF_EMAIL);
   await page.goto("/admin/products");
-  const card = page.locator("li").filter({ has: page.getByRole("heading", { name: /model name|fan/i }) }).first();
+  const card = page.locator("li").filter({ has: page.getByRole("heading", { name: /test table fan/i }) }).first();
   await card.getByLabel("In stock (on hand)").fill("150");
   await card.getByRole("button", { name: "Save count" }).click();
   await expect(card.getByText("Stock saved.")).toBeVisible();
   const { data } = await db().from("products").select("stock_on_hand, price_kobo").eq("slug", FAN).single();
   expect(data).toEqual({ stock_on_hand: 150, price_kobo: TEST_PRICES.fan });
   // No link to the owner's product editor.
-  await expect(page.getByRole("link", { name: /model name/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /test table fan/i })).toHaveCount(0);
 });
 
 test("new orders appear live for signed-in staff", async ({ page, browser }) => {

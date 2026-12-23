@@ -177,7 +177,7 @@ export default async function HomePage() {
                   <Link href={`/shop/${tile.slug}`} className="text-base font-bold text-white no-underline after:absolute after:inset-0 sm:text-lg">
                     {tile.name}
                   </Link>
-                  <p className="text-sm text-white/80">{tile.items.length} products</p>
+                  <p className="text-sm text-white/80">{tile.items.length} {tile.items.length === 1 ? "product" : "products"}</p>
                 </div>
               </li>
             ))}

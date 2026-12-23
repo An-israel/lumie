@@ -85,24 +85,9 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
             </select>
           </label>
 
-          {p.type === "main" ? (
-            <fieldset className="grid gap-3 sm:grid-cols-2">
-              <legend className="mb-2 text-lg font-bold">Specs</legend>
-              <label className="flex min-h-tap items-center gap-2 font-semibold sm:col-span-2">
-                <input type="checkbox" name="show_fan_specs" defaultChecked={specs.show_fan_specs !== false && runtimes.length > 0} />
-                Show the table-fan details on the site (runtime per speed, size, battery, charge time, warranty)
-              </label>
-              <Field label="Size (inches)" name="size_inch" type="number" defaultValue={specs.size_inch} />
-              <Field label="Battery (mAh)" name="battery_mah" type="number" defaultValue={specs.battery_mah} />
-              <Field label="Light" name="light" defaultValue={specs.light} />
-              <Field label="Charge time" name="charge_time" defaultValue={specs.charge_time} hint="e.g. 5–6 hours" />
-              <Field label="Dimensions" name="dimensions" defaultValue={specs.dimensions} />
-              <Field label="Weight" name="weight" defaultValue={specs.weight} />
-              <div className="sm:col-span-2"><Field label="Warranty" name="warranty" defaultValue={specs.warranty} hint="Exact terms, or “No warranty”" /></div>
-              <div className="sm:col-span-2">
-                <label htmlFor="in_the_box" className="font-semibold">In the box (one per line)</label>
-                <textarea id="in_the_box" name="in_the_box" defaultValue={(specs.in_the_box ?? []).join("\n")} rows={3} className={`${inputClass} py-2`} />
-              </div>
+          <fieldset className="grid gap-3 sm:grid-cols-2">
+            <legend className="mb-2 text-lg font-bold">Needed before publishing</legend>
+            <p className="text-sm text-muted sm:col-span-2">A product can only be published with a price, at least one photo, runtime per speed and what&apos;s in the box. Leave a speed blank if the fan doesn&apos;t have it.</p>
               <div className="sm:col-span-2">
                 <p className="font-semibold">Runtime per speed (hours, full charge)</p>
                 {[1, 2, 3].map((n) => (
@@ -115,6 +100,22 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
                   <input type="checkbox" name="runtime_tested_by_lumie" defaultChecked={specs.runtime_tested_by_lumie} /> We tested these runtimes ourselves
                 </label>
               </div>
+              <div className="sm:col-span-2">
+                <label htmlFor="in_the_box" className="font-semibold">In the box (one per line)</label>
+                <textarea id="in_the_box" name="in_the_box" defaultValue={(specs.in_the_box ?? []).join("\n")} rows={3} className={`${inputClass} py-2`} />
+              </div>
+          </fieldset>
+
+          {p.type === "main" ? (
+            <fieldset className="grid gap-3 sm:grid-cols-2">
+              <legend className="mb-2 text-lg font-bold">Specs</legend>
+              <Field label="Size (inches)" name="size_inch" type="number" defaultValue={specs.size_inch} />
+              <Field label="Battery (mAh)" name="battery_mah" type="number" defaultValue={specs.battery_mah} />
+              <Field label="Light" name="light" defaultValue={specs.light} />
+              <Field label="Charge time" name="charge_time" defaultValue={specs.charge_time} hint="e.g. 5–6 hours" />
+              <Field label="Dimensions" name="dimensions" defaultValue={specs.dimensions} />
+              <Field label="Weight" name="weight" defaultValue={specs.weight} />
+              <div className="sm:col-span-2"><Field label="Warranty" name="warranty" defaultValue={specs.warranty} hint="Exact terms, or “No warranty”" /></div>
             </fieldset>
           ) : (
             <div>
@@ -126,7 +127,10 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
 
           <Field label="Low-stock alert at" name="low_stock_threshold" type="number" defaultValue={p.low_stock_threshold} hint="Email the owner when available stock falls to this. Blank = no alert." />
           <label className="flex min-h-tap items-center gap-2 font-semibold">
-            <input type="checkbox" name="is_active" defaultChecked={p.is_active} /> On sale (shown on the site)
+            <input type="checkbox" name="is_active" defaultChecked={p.is_active} /> Available to order
+          </label>
+          <label className="flex min-h-tap items-center gap-2 font-semibold">
+            <input type="checkbox" name="is_published" defaultChecked={p.is_published} /> Published (buyers can see it)
           </label>
         </ActionForm>
       </Card>
