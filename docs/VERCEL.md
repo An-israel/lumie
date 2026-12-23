@@ -248,6 +248,8 @@ In the admin:
 |---|---|
 | Build log says `Invalid or missing environment variables: …` | A variable from B4 is missing or misspelt. The names after the colon are the ones to fix. Then redeploy. |
 | Build log says `Could not query the database` or `relation "…" does not exist` | The tables aren't there yet (redo A2) or the Supabase URL or keys are wrong (A3). |
+| Build log says `permission denied for table …` | The database is missing the newest update. Run A2 again (Deploy database, with "Only list" unticked), then redeploy. |
+| Deploy database fails at "Migrations that would be applied" | Check the three secrets from A2. Open the failed step and read its last red line. |
 | `/api/health` shows `"database"` failing | Wrong `SUPABASE_SERVICE_ROLE_KEY`, or the key comes from a different project than the URL. |
 | Photos don't show | `NEXT_PUBLIC_SUPABASE_URL` must be exactly `https://<ref>.supabase.co`, then redeploy. |
 | Can't sign in to `/admin` | Check C2 (Site URL and redirect URL) and that you ran `bootstrap_owner` in C3. |

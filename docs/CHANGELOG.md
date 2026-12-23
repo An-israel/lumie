@@ -5,6 +5,17 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Fix: first deploy on a new Supabase project (2026-12-23)
+
+- New Supabase projects no longer give the API roles access to new tables
+  automatically, so the Vercel build failed with "permission denied for table
+  pages / settings / delivery_areas". Migration `20261223130000_api_grants`
+  grants it explicitly. Row-level security still decides which rows each role
+  can see or change. Supplier links and the admin customer view stay closed to
+  visitors.
+- Deploy database: `db push --remote` for Supabase CLI 3.x. Backups use
+  `--remote=<url>` in place of the deprecated `--db-url`.
+
 ### Multi-product shop (2026-12-23)
 
 - New `/shop` and `/shop/<type>` pages for four product types; product cards with
