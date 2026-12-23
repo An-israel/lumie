@@ -233,14 +233,15 @@ test.describe.serial("owner", () => {
   });
 
   test("owner changes a price from the products list; the shop updates at once", async () => {
+    const { data: fan } = await db().from("products").select("name").eq("slug", FAN).single();
     await owner.goto("/admin/products");
-    const row = owner.locator("li").filter({ has: owner.locator(`input[name="price"]`) }).filter({ hasText: /fan/i }).first();
-    const name = (await row.getByRole("heading").textContent())?.trim();
+    const row = owner.locator("li").filter({ has: owner.getByRole("heading", { name: fan!.name, exact: true }) });
     await row.getByLabel("Price (₦)").fill("13500");
     await row.getByRole("button", { name: "Save price" }).click();
     await expect(row.getByText("Price saved.")).toBeVisible();
-    const { data } = await db().from("products").select("slug").eq("price_kobo", 1_350_000).eq("name", name!).single();
-    await owner.goto(`/fan/${data!.slug}`);
+    const { data: saved } = await db().from("products").select("price_kobo").eq("slug", FAN).single();
+    expect(saved?.price_kobo).toBe(1_350_000);
+    await owner.goto(`/fan/${FAN}`);
     await expect(owner.locator("#main #order")).toContainText("₦13,500");
     await owner.goto("/shop");
     await expect(owner.locator("#main").getByText("₦13,500").first()).toBeVisible();
