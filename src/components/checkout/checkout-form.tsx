@@ -106,6 +106,13 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
     writeDraft(form);
   }, [form]);
 
+  // Set once the form is interactive: typing before then could be lost.
+  // Browser tests wait for it before filling the form.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    formRef.current?.setAttribute("data-ready", "");
+  }, []);
+
   // Pixels: InitiateCheckout once the server has priced the cart; AddPaymentInfo
   // the first time a payment method is picked.
   const pixelSent = useRef({ initiate: false, payment: false });
@@ -238,7 +245,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
     errors[field] ? `${field}-error` : hint ? `${field}-hint` : undefined;
 
   return (
-    <form onSubmit={submit} noValidate className="space-y-8">
+    <form ref={formRef} onSubmit={submit} noValidate className="space-y-8">
         <div ref={errorSummary} tabIndex={-1} aria-live="assertive">
           {formError && (
             <p role="alert" className="rounded-lg bg-[#FEE4E2] p-3 font-semibold text-[#7A271A]">

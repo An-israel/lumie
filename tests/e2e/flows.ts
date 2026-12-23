@@ -15,6 +15,8 @@ export async function addFanToCart(page: Page) {
 export async function fillCheckout(page: Page, opts: { phone: string; area?: string; unlisted?: string; email?: string; stay?: boolean }) {
   // stay: already on /checkout (reached by a client-side link), keep the page.
   if (!opts.stay) await page.goto("/checkout");
+  // Wait until the form is interactive, or typed values can be lost.
+  await page.locator("form[data-ready]").waitFor();
   await page.getByLabel("Full name").fill("Ada Test");
   await page.getByLabel("Phone number").fill(opts.phone);
   if (opts.email) await page.getByLabel(/^Email/).fill(opts.email);
