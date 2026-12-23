@@ -24,7 +24,7 @@ Operational procedures are in [RUNBOOK.md](RUNBOOK.md); incidents are written up
 | 3 | Load balancing | PLATFORM | Vercel | |
 | 4 | Reverse proxies | PLATFORM | Vercel edge network | TLS termination, compression, HTTP/2-3 and caching happen at Vercel's edge before the app. |
 | 5 | API gateway | BUILD | `src/proxy.ts`; `src/lib/server-auth.ts`, `src/lib/same-origin.ts`, `src/lib/admin/action.ts` | One entry layer gives every request an id and refreshes admin sessions; shared helpers do auth (cron secret, admin roles), rate limits, zod validation, logging and error shaping. No separate gateway product. |
-| 6 | CI/CD | BUILD + PLATFORM | `.github/workflows/ci.yml`; Vercel Git integration | Every push and PR: install, lint, typecheck, unit tests, `npm audit`, migrations from scratch, database lint and tests, rollback round trip, build, Lighthouse, screenshots, Playwright end-to-end against local Supabase, backup/restore check, Docker build. Vercel builds a preview per PR and deploys `main` to production. |
+| 6 | CI/CD | BUILD + PLATFORM | `.github/workflows/ci.yml`; Vercel Git integration | Every push and PR: install, lint, typecheck, unit tests, `npm audit`, migrations from scratch, database lint and tests, rollback round trip, build, Lighthouse, screenshots, Playwright end-to-end against local Supabase, backup/restore check, Docker build. Vercel builds a preview per PR and deploys `main` to production; database migrations go out through the manual **Deploy database** workflow (dry run first). CI also runs the launch check (`scripts/launch/check.mjs`). |
 | 7 | Docker | BUILD | `Dockerfile`, `docker-compose.yml`, `.dockerignore` | Standalone Next.js server, non-root, health check, secrets only at run time (build secret for the prerender). CI builds the image and checks the container answers `/api/health/ready`. The Supabase stack runs through the Supabase CLI (it manages its own containers). |
 | 8 | Kubernetes | NOT NEEDED | | One stateless web app on a serverless platform. Would only matter if Lumie left Vercel for its own servers at large scale. |
 | 9 | Service discovery | NOT NEEDED | | A single app talking to fixed hosted services. |
@@ -134,7 +134,7 @@ Operational procedures are in [RUNBOOK.md](RUNBOOK.md); incidents are written up
 | 78 | SQL injection | BUILD | Supabase client and RPCs only; `set search_path = ''` on every function | No string-built SQL (the one dynamic `execute` in `admin_schema_version` has no input). |
 | 79 | XSS | BUILD | `sanitize-html` on markdown (`src/lib/content.ts`); CSP in `next.config.ts` | CSP without nonces on purpose: nonces would make every page dynamic and lose Partial Prerendering (Next.js CSP guide). Scripts limited to our origin plus the two pixel hosts; no frames, objects or foreign form targets. e2e tests fail on any CSP violation. JSON-LD is serialised with `<` escaped. |
 | 80 | SSRF | BUILD | Fixed hosts only: Paystack, Resend, Meta, TikTok, Supabase | The server never fetches a user-supplied URL; stand-in API URLs are accepted only on 127.0.0.1/localhost. |
-| 81 | Database migrations | BUILD | `supabase/migrations/`; CI applies them from scratch | |
+| 81 | Database migrations | BUILD | `supabase/migrations/`; CI applies them from scratch; `.github/workflows/deploy-database.yml` | Production gets them only through the workflow (dry run, then apply). |
 | 82 | Schema versioning | BUILD | Timestamped migrations; Admin → Settings → Version (`admin_schema_version`) | |
 
 ### Resilience and recovery

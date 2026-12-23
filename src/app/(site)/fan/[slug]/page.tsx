@@ -30,7 +30,9 @@ export async function generateMetadata({ params }: PageProps<"/fan/[slug]">): Pr
     title: { absolute: `Rechargeable table fan with light${price} | Lumie` },
     description: "Rechargeable LED table fan with a built-in light for power cuts. Pay on delivery in Lagos.",
     alternates: { canonical: `/fan/${product.slug}` },
-    openGraph: product.images[0] ? { images: [product.images[0]] } : undefined,
+    // A page-level openGraph hides the site's default share image, so point
+    // at it explicitly until there is a product photo.
+    openGraph: { type: "website", siteName: "Lumie", locale: "en_NG", images: [product.images[0] ?? "/opengraph-image"] },
   };
 }
 

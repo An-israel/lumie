@@ -4,8 +4,8 @@ Online store for rechargeable LED table fans in Lagos, Nigeria. Custom build:
 Next.js (App Router, TypeScript strict) on Vercel, Supabase (Postgres, Auth,
 Storage, RLS), Paystack, Resend.
 
-> Status: foundation (step 2 of 12). Public pages, cart, checkout, payments,
-> emails and the admin follow. See `docs/CHANGELOG.md`.
+> Status: built and tested (steps 1–10 of 12); launch steps are in
+> `docs/LAUNCH.md`. See `docs/CHANGELOG.md`.
 
 ## Local development
 
@@ -266,7 +266,26 @@ docker compose up --build       # http://127.0.0.1:3000
 
 CI builds the image and checks the container on every push.
 
+## Production database
+
+Migrations reach the hosted Supabase project through a manual GitHub Action,
+**Deploy database** (`.github/workflows/deploy-database.yml`), never by hand:
+
+1. Repository secrets: `SUPABASE_ACCESS_TOKEN` (supabase.com → Account →
+   Access Tokens), `SUPABASE_PROJECT_REF` (Project Settings → General),
+   `SUPABASE_DB_PASSWORD`.
+2. Actions → Deploy database → Run workflow. "Dry run" (the default) lists
+   what would be applied; untick it to apply.
+
+Optional: GitHub → Settings → Environments → `production` → Required
+reviewers, so every run waits for your approval.
+
 ## Operations
+
+- `docs/LAUNCH.md`: going live, step by step.
+- Admin → Launch checklist: what's still missing on the site.
+- `node scripts/launch/check.mjs https://<domain>`: checks every public page
+  for placeholders, SEO tags, structured data, security headers and health.
 
 - `docs/ENGINEERING.md`: the 111-item production checklist, targets (SLOs),
   monitoring, measurements and costs.

@@ -166,7 +166,7 @@ test.describe.serial("owner", () => {
     await enrollOwnerTotp(owner);
     await expect(owner.getByRole("navigation", { name: "Admin" }).getByRole("link", { name: "Settings" })).toBeVisible();
     await expect(owner.getByText("TEST MODE: Paystack test keys, no real money.")).toBeVisible();
-    for (const path of ["/admin", "/admin/orders", "/admin/orders?view=board", "/admin/products", "/admin/zones", "/admin/content", "/admin/payments", "/admin/settings", "/admin/staff", "/admin/audit", "/admin/system"]) {
+    for (const path of ["/admin", "/admin/orders", "/admin/orders?view=board", "/admin/products", "/admin/zones", "/admin/content", "/admin/payments", "/admin/settings", "/admin/staff", "/admin/audit", "/admin/system", "/admin/launch"]) {
       await owner.goto(path);
       await expect(owner.getByRole("heading", { level: 1 })).toBeVisible();
       await expectNoSidewaysScroll(owner);
@@ -230,6 +230,17 @@ test.describe.serial("owner", () => {
     await expect(owner.locator("#main #order")).toContainText("₦13,000");
     await owner.goto("/admin/audit?entity=products");
     await expect(owner.getByText(`price_kobo: ${TEST_PRICES.fan} → 1300000`).first()).toBeVisible();
+  });
+
+  test("owner sees what still blocks launch", async () => {
+    await owner.goto("/admin/launch");
+    await expect(owner.getByTestId("launch-summary")).toContainText("left before launch");
+    const contact = owner.getByTestId("launch-items").locator("li").filter({ hasText: "Contact details" });
+    await expect(contact).toHaveAttribute("data-ok", "false");
+    await expect(contact).toContainText("WhatsApp number");
+    // CI runs on http://127.0.0.1 with Paystack test keys: neither is launch-ready.
+    await expect(owner.getByTestId("launch-items").locator("li").filter({ hasText: "Site address" })).toHaveAttribute("data-ok", "false");
+    await expect(owner.getByTestId("launch-items").locator("li").filter({ hasText: "Paystack" })).toContainText("Test keys");
   });
 
   test("owner downloads payments as CSV and sees settings and system", async () => {

@@ -56,8 +56,8 @@ jobs:
       - name: Rollback scripts reverse cleanly, and the migrations re-apply
         run: |
           DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-          for f in 20261222180000_hardening 20261222170000_pixels; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/rollbacks/$f.down.sql; done
-          for f in 20261222170000_pixels 20261222180000_hardening; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/migrations/$f.sql; done
+          for f in 20261223100000_launch 20261222180000_hardening 20261222170000_pixels; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/rollbacks/$f.down.sql; done
+          for f in 20261222170000_pixels 20261222180000_hardening 20261223100000_launch; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/migrations/$f.sql; done
           npm run test:db
 
       - name: Point the app at local Supabase
@@ -106,6 +106,8 @@ jobs:
         run: |
           node scripts/preview/lighthouse.mjs http://127.0.0.1:3000 preview-output/lighthouse
           cat preview-output/lighthouse/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Launch check (SEO, headers, health; placeholders allowed until launch)
+        run: node scripts/launch/check.mjs http://127.0.0.1:3000 --allow-http --allow-placeholders
       # End-to-end tests need orderable products, so they use clearly
       # artificial test prices (set here only, never seeded) and a fresh build.
       - name: Email previews (every template, sample data)

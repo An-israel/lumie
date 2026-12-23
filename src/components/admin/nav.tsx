@@ -16,6 +16,7 @@ const LINKS: { href: string; label: string; owner?: boolean }[] = [
   { href: "/admin/staff", label: "Staff", owner: true },
   { href: "/admin/audit", label: "Audit log", owner: true },
   { href: "/admin/system", label: "System", owner: true },
+  { href: "/admin/launch", label: "Launch checklist", owner: true },
 ];
 
 export function AdminNav({ isOwner }: { isOwner: boolean }) {

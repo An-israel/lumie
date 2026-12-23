@@ -5,6 +5,24 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Step 11: Launch preparation (2026-12-23)
+
+- `docs/LAUNCH.md`: every launch step in order, who does it, and the
+  go-ahead gate before Paystack live keys.
+- Admin → **Launch checklist** (owner): contact details, email addresses,
+  the table fan's facts and photos, the bundle, policy pages, FAQ, delivery
+  zones, ads rule, owner accounts, site address, Paystack mode, email and
+  server secrets.
+- `scripts/launch/check.mjs`: checks every public page for placeholders,
+  drafts, titles, descriptions, canonical links, share images, Product
+  structured data (NGN price, no ratings), security headers and health. CI
+  runs it on every push (placeholders allowed until launch).
+- Share image for every page (the fan on the night background) and default
+  Open Graph and Twitter card tags. Before this, links shared on WhatsApp
+  had no preview image.
+- **Deploy database** workflow: applies migrations to the production
+  project on demand, with a dry run first.
+
 ### Step 10: Hardening (2026-12-23)
 
 - `docs/ENGINEERING.md` covers all 111 checklist items, with SLOs, SLIs and

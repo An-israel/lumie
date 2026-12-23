@@ -11,6 +11,8 @@ export const metadata: Metadata = {
     template: "%s | Lumie",
   },
   description: "Rechargeable LED table fans for power cuts in Lagos. Pay on delivery in Lagos.",
+  openGraph: { type: "website", siteName: "Lumie", locale: "en_NG" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

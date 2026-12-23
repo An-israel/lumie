@@ -478,6 +478,36 @@ begin
 end;
 $$;
 
+-- Step 11: launch readiness.
+do $$
+declare
+  owner_id uuid := (select id from public.profiles where role = 'owner' limit 1);
+  r jsonb;
+begin
+  perform pg_temp.assert(public.has_placeholder('Runtime [NEED FACT: hours]'), 'NEED FACT is a placeholder');
+  perform pg_temp.assert(public.has_placeholder('Call [my business number]'), 'lower-case bracket is a placeholder');
+  perform pg_temp.assert(not public.has_placeholder('See [our FAQ](/faq)'), 'a Markdown link is not a placeholder');
+  perform pg_temp.assert(not public.has_placeholder('Plain text'), 'plain text has no placeholder');
+
+  perform pg_temp.expect_error('select public.launch_readiness()', 'not_allowed');
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+  r := public.launch_readiness();
+  perform pg_temp.assert(jsonb_array_length(r) >= 7, 'checklist has its rows');
+  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(r) i where i->>'key' = 'contact' and not (i->>'ok')::boolean),
+    'missing WhatsApp number shows as not ready');
+  update public.settings set value = '"+2348030000000"' where key = 'whatsapp_number';
+  update public.settings set value = '"hello@example.com"' where key = 'business_email';
+  update public.settings set value = '"9am to 6pm"' where key = 'contact_hours';
+  update public.settings set value = '"Next-day delivery in Lagos."' where key = 'home_delivery_line';
+  r := public.launch_readiness();
+  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(r) i where i->>'key' = 'contact' and (i->>'ok')::boolean),
+    'contact row turns ready once the details are set');
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
 rollback;
 
 select 'ALL DATABASE TESTS PASSED' as result;
