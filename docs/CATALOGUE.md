@@ -15,19 +15,33 @@ or the table-fan details, open the product.
 
 ## Importing the catalogue file
 
-`Lumie-catalogue.zip` holds `catalogue.json` and the product photos. The photos
-are **not** in this repository, which is public.
+The current catalogue is `Lumie-catalogue-2.zip` (158 products from the
+owner's sourcing sheet of 23 Dec 2026, at its "Suggested Lumie price"). It
+holds `catalogue.json` and the product photos. The photos are **not** in this
+repository, which is public.
 
 1. Sign in as the owner. Go to Admin → Products → **Import products**.
-2. Choose the zip, set the starting stock for each new product, press
-   **Import products**, and keep the page open until it says Done. It takes
-   a few minutes: it uploads about 400 photos to Supabase Storage
-   (`media/products/<product>/`) and then creates the products.
-3. Running it again is safe. It updates the products that are already there
+2. Choose the zip and set the starting stock for each new product. Leave
+   both boxes ticked:
+   - **Publish products that are ready**: every product with a price, a
+     photo and no placeholder text goes live. Products without a photo stay
+     hidden and are listed at the end.
+   - **Hide every product that isn't in this file**: the earlier catalogue
+     is unpublished. Nothing is deleted.
+3. Press **Import products** and keep the page open until it says Done.
+4. Running it again is safe. It updates the products that are already there
    and keeps the prices you changed, unless you tick "Also reset prices".
 
-Each product's supplier link and supplier price go into `product_sources`.
-Staff can see them; visitors cannot.
+Each product's supplier link, source price and sourcing notes (second market
+price, the most you can pay a supplier for about 25% margin, minimum order)
+go into `product_sources`. Staff can see them; visitors cannot.
+
+## Publishing
+
+A product can be published once it has a price, at least one photo and no
+placeholder text (`[NEED FACT…]`, "to be checked", "supplier's figure", TBC).
+Runtime per speed and what's in the box are optional: add them in the
+product editor and they appear on the product page.
 
 ## Photo permission
 
@@ -41,10 +55,9 @@ products until you either:
 
 ## What still needs you
 
-- **Prices.** These are suggested prices: supplier price plus 30% for shipping
-  plus a 40% margin, rounded up to ₦500. The 30% and 40% are placeholders until
-  you give the real shipping cost and margin.
+- **Photos for 40 products.** The sourcing sheet has no photo for them
+  (mostly the Alibaba items), so they import hidden. Add photos in the
+  product editor, then press Publish.
 - **Stock.** It is whatever number you entered at import. Count the real stock.
-- **Specs.** The "From the supplier's listing (to be checked)" lines in each
-  description are the supplier's claims. Check them against the product you
-  receive, then edit or remove them.
+- **Facts.** Runtime per speed and what's in the box, once you have the
+  products in hand.

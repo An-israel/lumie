@@ -86,8 +86,8 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
           </label>
 
           <fieldset className="grid gap-3 sm:grid-cols-2">
-            <legend className="mb-2 text-lg font-bold">Needed before publishing</legend>
-            <p className="text-sm text-muted sm:col-span-2">A product can only be published with a price, at least one photo, runtime per speed and what&apos;s in the box. Leave a speed blank if the fan doesn&apos;t have it.</p>
+            <legend className="mb-2 text-lg font-bold">Runtime and what&apos;s in the box</legend>
+            <p className="text-sm text-muted sm:col-span-2">Shown on the product page only when filled in. Leave a speed blank if the product doesn&apos;t have it. To publish, a product needs a price, at least one photo and no placeholder text.</p>
               <div className="sm:col-span-2">
                 <p className="font-semibold">Runtime per speed (hours, full charge)</p>
                 {[1, 2, 3].map((n) => (

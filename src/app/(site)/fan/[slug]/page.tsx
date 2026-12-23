@@ -62,7 +62,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
   const lowestLagosFee = lagosFees.length ? Math.min(...lagosFees) : null;
   const category = categoryBySlug(product.category);
   // Only rows with a value are shown: buyers never see a blank or a placeholder.
-  // Publishing already requires runtime per speed and what's in the box.
+  // Runtime and box contents are optional: their rows show only when filled in.
   const runtimes = (specs.runtimes ?? []).filter((row) => typeof row.hours === "number");
   const details = [
     ["Fan size", specs.size_inch ? `${specs.size_inch} inch` : null],

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { adminAction, AdminInputError, check, type ActionResult } from "@/lib/admin/action";
 import { CATEGORIES } from "@/lib/catalog/categories";
+import { publishMissing } from "@/lib/catalog/publish";
 import { publicEnv } from "@/lib/env.public";
 import { supabaseServer } from "@/lib/supabase/server";
 
@@ -18,14 +19,17 @@ const item = z.object({
   images: z.array(z.string().max(400)).min(1).max(12),
   supplier_url: z.string().regex(/^https:\/\//).max(300).optional(),
   supplier_price_naira: z.number().int().min(1).max(10_000_000).optional(),
+  // Private sourcing notes for the owner (second market price, margin…), never shown to buyers.
+  supplier_note: z.string().max(500).optional(),
 });
 const batch = z.object({
   items: z.array(item).min(1).max(30),
   stock: z.number().int().min(0).max(100_000),
   updatePrices: z.boolean(),
+  publishReady: z.boolean().default(false),
 });
 
-export type ImportResult = ActionResult & { created?: number; updated?: number };
+export type ImportResult = ActionResult & { created?: number; updated?: number; published?: number; notReady?: string[] };
 
 /**
  * Create or update catalogue products from the import file, in batches. Runs
@@ -36,16 +40,18 @@ export type ImportResult = ActionResult & { created?: number; updated?: number }
 export async function importBatch(payload: unknown): Promise<ImportResult> {
   let created = 0;
   let updated = 0;
+  let published = 0;
+  const notReady: string[] = [];
   const result = await adminAction("owner", async (_session, ctx) => {
     const parsed = batch.safeParse(payload);
     if (!parsed.success) throw new AdminInputError("The import file has a problem: " + parsed.error.issues[0]?.message);
-    const { items, stock, updatePrices } = parsed.data;
+    const { items, stock, updatePrices, publishReady } = parsed.data;
     const prefix = mediaPrefix();
     for (const i of items) {
       if (i.images.some((u) => !u.startsWith(prefix))) throw new AdminInputError(`Photos for ${i.name} weren't uploaded here.`);
     }
     const supabase = await supabaseServer();
-    const { data: existing } = await supabase.from("products").select("id, slug, version").in("slug", items.map((i) => i.slug));
+    const { data: existing } = await supabase.from("products").select("id, slug, version, price_kobo").in("slug", items.map((i) => i.slug));
     const bySlug = new Map((existing ?? []).map((row) => [row.slug as string, row]));
     for (const i of items) {
       const fields = {
@@ -56,9 +62,17 @@ export async function importBatch(payload: unknown): Promise<ImportResult> {
         images: i.images,
       };
       const found = bySlug.get(i.slug);
+      const priceKobo = found && !updatePrices ? ((found.price_kobo as number | null) ?? null) : i.price_naira * 100;
+      // Publish only what passes the publish rule (price, photo, no placeholder
+      // text); the rest stay hidden and are listed for the owner.
+      const missing = publishMissing({ name: i.name, description: i.description, images: i.images, price_kobo: priceKobo });
+      const publish = publishReady && missing.length === 0;
+      if (publishReady && !publish) notReady.push(`${i.name} (${missing.join(", ")})`);
+      if (publish) published++;
       let id: string;
       if (found) {
-        const patch = updatePrices ? { ...fields, price_kobo: i.price_naira * 100 } : fields;
+        const base = publish ? { ...fields, is_published: true } : fields;
+        const patch = updatePrices ? { ...base, price_kobo: i.price_naira * 100 } : base;
         check(await supabase.from("products").update(patch).eq("id", found.id).select("id"));
         id = found.id as string;
         updated++;
@@ -72,9 +86,10 @@ export async function importBatch(payload: unknown): Promise<ImportResult> {
               type: "main",
               price_kobo: i.price_naira * 100,
               stock_on_hand: stock,
-              specs: { show_fan_specs: false },
+              specs: {},
               photo_rights: "supplier_unconfirmed",
               is_active: true,
+              is_published: publish,
             })
             .select("id")
             .single(),
@@ -88,13 +103,38 @@ export async function importBatch(payload: unknown): Promise<ImportResult> {
             product_id: id,
             supplier_url: i.supplier_url,
             supplier_price_kobo: i.supplier_price_naira ? i.supplier_price_naira * 100 : null,
+            note: i.supplier_note ?? null,
             updated_at: new Date().toISOString(),
           }),
         );
       }
     }
     ctx.expire("products");
-    return `${created} added, ${updated} updated.`;
+    return `${created} added, ${updated} updated, ${published} published.`;
   });
-  return { ...result, created, updated };
+  return { ...result, created, updated, published, notReady };
+}
+
+const keepList = z.array(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(80)).min(1).max(2000);
+
+/**
+ * Hide (unpublish) every product that isn't in the import file, so the shop
+ * shows only the new catalogue. Nothing is deleted: hidden products, their
+ * photos and their order history stay, and can be published again.
+ */
+export async function hideProductsNotIn(payload: unknown): Promise<ImportResult> {
+  let hidden = 0;
+  const result = await adminAction("owner", async (_session, ctx) => {
+    const parsed = keepList.safeParse(payload);
+    if (!parsed.success) throw new AdminInputError("The import file has a problem: " + parsed.error.issues[0]?.message);
+    const keep = new Set(parsed.data);
+    const supabase = await supabaseServer();
+    const { data } = await supabase.from("products").select("id, slug").eq("is_published", true);
+    const toHide = (data ?? []).filter((row) => !keep.has(row.slug as string)).map((row) => row.id as string);
+    if (toHide.length) check(await supabase.from("products").update({ is_published: false }).in("id", toHide).select("id"));
+    hidden = toHide.length;
+    ctx.expire("products");
+    return `${hidden} other products hidden.`;
+  });
+  return { ...result, updated: hidden };
 }

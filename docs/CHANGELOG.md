@@ -5,6 +5,19 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### New catalogue (2026-12-23)
+
+- **Publish rule** (owner's decision for the new 158-product catalogue): a
+  product can be published with a price, at least one photo and no
+  placeholder or internal-note text. Runtime per speed and what's in the box
+  are optional and shown only when filled in. Migration
+  `20261223170000_publish_rule` (rollback tested in CI).
+- **Importer:** "Publish products that are ready" (on by default) publishes
+  each imported product that passes the rule and lists the rest; "Hide every
+  product that isn't in this file" unpublishes the old catalogue without
+  deleting anything. Private sourcing notes go to `product_sources.note`
+  (owner and staff only).
+
 ### Buyer readiness (2026-12-23)
 
 1. **Published flag.** Products have `is_published` (default off). Buyers only

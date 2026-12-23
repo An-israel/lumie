@@ -98,7 +98,7 @@ export async function saveDetails(_state: ActionResult, form: FormData): Promise
     if (publish) {
       const supabase = await supabaseServer();
       const { data: current } = await supabase.from("products").select("price_kobo").eq("id", text(form, "id")).maybeSingle();
-      const missing = publishMissing({ name, description, specs, images, price_kobo: current?.price_kobo ?? null });
+      const missing = publishMissing({ name, description, images, price_kobo: current?.price_kobo ?? null });
       if (missing.length) throw new AdminInputError(`Can't publish yet. Missing: ${missing.join(", ")}. Untick "Published" to save without publishing.`);
     }
     await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), {

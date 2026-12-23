@@ -43,7 +43,7 @@ $$;
 do $$
 begin
   perform pg_temp.expect_error($q$update public.products set is_published = true where slug = 'rechargeable-table-fan'$q$, 'not_publishable');
-  perform pg_temp.assert(public.product_publish_missing(p) = array['price', 'photo', 'runtime per speed', 'what''s in the box',
+  perform pg_temp.assert(public.product_publish_missing(p) = array['price', 'photo',
     'remove placeholder text from the name or description'], 'the guard names every missing fact')
     from public.products p where slug = 'rechargeable-table-fan';
 end;
