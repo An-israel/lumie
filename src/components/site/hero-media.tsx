@@ -22,12 +22,14 @@ export function HeroMedia({
   poster,
   label,
   children,
+  className = "relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-night sm:aspect-square",
 }: {
   mp4: string | null;
   webm: string | null;
   poster: string | null;
   label: string;
   children: ReactNode;
+  className?: string;
 }) {
   const hasVideo = Boolean(mp4 || webm);
   const [mode, setMode] = useState<"poster" | "button" | "video">("poster");
@@ -46,7 +48,7 @@ export function HeroMedia({
   }, [hasVideo]);
 
   return (
-    <div className="relative aspect-[4/5] w-full overflow-hidden rounded-2xl bg-night sm:aspect-square">
+    <div className={className}>
       {mode !== "video" && children}
       {mode === "video" && (
         <video

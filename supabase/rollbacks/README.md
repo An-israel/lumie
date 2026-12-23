@@ -8,6 +8,7 @@ just applied and is breaking the site.
 | Migration | Reversal |
 |---|---|
 | `20261223100000_launch` | `20261223100000_launch.down.sql` (tested in CI's database job) |
+| `20261223110000_hero` | `20261223110000_hero.down.sql` (tested in CI's database job) |
 | `20261222180000_hardening` | `20261222180000_hardening.down.sql` (tested in CI's database job) |
 | `20261222170000_pixels` | `20261222170000_pixels.down.sql` (tested in CI's database job) |
 | `20261222160000_admin` and earlier | No down script: they create the core tables that hold orders and payments. Reverse with a forward migration, or restore the database (docs/RUNBOOK.md, "Restore the database"). Dropping them would delete business records. |

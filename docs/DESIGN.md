@@ -45,6 +45,21 @@ Pairs that fail and are not used:
 | breeze on white | 1.54 | breeze-strong for links; breeze only on night |
 | glow on white | 1.14 | Glow never used as text or a button on white |
 
+## Home hero (owner's choice: design B, "Blue stage")
+
+- White header with the blue logo; a rounded brand-blue block with a soft cyan glow.
+- Small pill line, then a two-part headline: white, then yellow (Admin → Content → Home page).
+- One yellow "Order now · price" pill (night text, 15.96:1). A white "Chat on WhatsApp" pill
+  appears on larger screens once the WhatsApp number is set.
+- A rounded photo frame with the slideshow (Admin → Content → Slideshow photos, up to 6).
+  Photos fade into each other every 5 s. The first photo is the page's main image and
+  loads first; the rest load after the page has loaded, and not at all on Save-Data, a slow
+  connection or "reduce motion".
+- No slideshow photos: the blackout video or poster, then the product photos, then the logo.
+- Floating cards show only real data: the cheapest Lagos delivery fee, pay on delivery
+  (only while a zone allows it) and WhatsApp confirmation. No ratings, counts or invented
+  numbers.
+
 ## Rules
 
 - System fonts only; body text at least 16px; prices large and bold.

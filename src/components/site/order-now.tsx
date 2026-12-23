@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-/** The single green call to action. Night text on green passes WCAG AA (6.68:1). */
+/** The call to action. White text on brand blue passes WCAG AA (4.83:1). */
 export function OrderNowLink({
   href,
   children = "Order now",

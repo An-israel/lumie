@@ -11,11 +11,23 @@ const mediaUrl = (value: string) => {
   return value;
 };
 
+function slideList(raw: string): string[] {
+  let list: unknown;
+  try { list = JSON.parse(raw || "[]"); } catch { throw new AdminInputError("Photos couldn't be read. Reload and try again."); }
+  if (!Array.isArray(list) || list.length > 6) throw new AdminInputError("Up to 6 slideshow photos.");
+  return list.map((url) => mediaUrl(String(url)) ?? "").filter(Boolean);
+}
+
 export async function saveHome(_state: ActionResult, form: FormData): Promise<ActionResult> {
   return adminAction("owner", async (_session, ctx) => {
     await saveSettings(ctx, {
       announcement: text(form, "announcement", 160) || null,
       home_delivery_line: text(form, "home_delivery_line", 160) || null,
+      hero_kicker: text(form, "hero_kicker", 60) || null,
+      hero_headline: text(form, "hero_headline", 40) || null,
+      hero_headline_accent: text(form, "hero_headline_accent", 40) || null,
+      hero_subline: text(form, "hero_subline", 220) || null,
+      hero_slides: slideList(text(form, "hero_slides", 5000)),
       hero_video_mp4: mediaUrl(text(form, "hero_video_mp4")),
       hero_video_webm: mediaUrl(text(form, "hero_video_webm")),
       hero_poster: mediaUrl(text(form, "hero_poster")),

@@ -62,6 +62,9 @@ const nextConfig: NextConfig = {
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   images: {
     formats: ["image/avif", "image/webp"],
+    // Only for the local stand-in stack (Supabase on 127.0.0.1, in dev and CI);
+    // production Storage is a public supabase.co host.
+    dangerouslyAllowLocalIP: supabaseHost === "127.0.0.1",
     remotePatterns: supabaseHost
       ? [{ protocol: supabaseHost === "127.0.0.1" ? "http" : "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/media/**" }]
       : [],

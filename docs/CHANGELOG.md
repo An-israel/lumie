@@ -5,6 +5,19 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Home page redesign: "Blue stage" hero (2026-12-23)
+
+- New hero chosen by the owner: rounded brand-blue block, "Light off. Breeze on."
+  headline (white and yellow), a yellow "Order now · price" pill and a photo slideshow
+  with floating cards that show only real data (cheapest delivery fee, pay on delivery,
+  WhatsApp confirmation).
+- Admin → Content → Home page: edit the small line, both headline parts, the sentence
+  under them, and upload up to 6 slideshow photos (migration `20261223110000_hero`).
+- Slideshow: first photo loads first; the rest fade in only after load, on a good
+  connection and with motion allowed.
+- White header with the blue logo; the cart badge is brand blue.
+- The fan drawing uses the brand navy instead of an off-palette navy.
+
 ### Brand: owner's logo and colours (2026-12-23)
 
 - Logo symbol (`docs/brand/`) in the header, footer, admin bar, admin

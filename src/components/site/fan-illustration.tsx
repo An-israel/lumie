@@ -16,15 +16,15 @@ export function FanIllustration({ className, label = "Product photo coming soon"
         <path d="M250 104c30-14 60-14 90 0" />
         <path d="M70 175c26-12 52-12 78 0" />
       </g>
-      <circle cx="200" cy="160" r="92" fill="#122440" stroke="#00E5FF" strokeWidth="4" />
+      <circle cx="200" cy="160" r="92" fill="#0A1628" stroke="#00E5FF" strokeWidth="4" />
       <g fill="#00E5FF" opacity="0.9">
         <ellipse cx="200" cy="118" rx="18" ry="38" />
         <ellipse cx="200" cy="118" rx="18" ry="38" transform="rotate(120 200 160)" />
         <ellipse cx="200" cy="118" rx="18" ry="38" transform="rotate(240 200 160)" />
       </g>
       <circle cx="200" cy="160" r="12" fill="#FFF47D" />
-      <rect x="188" y="252" width="24" height="70" rx="8" fill="#122440" stroke="#00E5FF" strokeWidth="3" />
-      <rect x="130" y="318" width="140" height="26" rx="13" fill="#122440" stroke="#00E5FF" strokeWidth="3" />
+      <rect x="188" y="252" width="24" height="70" rx="8" fill="#0A1628" stroke="#00E5FF" strokeWidth="3" />
+      <rect x="130" y="318" width="140" height="26" rx="13" fill="#0A1628" stroke="#00E5FF" strokeWidth="3" />
       <text x="200" y="384" textAnchor="middle" fill="#FFFFFF" fillOpacity="0.7" fontSize="16" fontFamily="sans-serif">
         {label}
       </text>

@@ -53,7 +53,7 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
             <label htmlFor="description" className="font-semibold">Description</label>
             <textarea id="description" name="description" defaultValue={p.description} rows={5} maxLength={4000} className={`${inputClass} py-2`} />
           </div>
-          <ImageManager name="images" initial={p.images ?? []} productSlug={p.slug} />
+          <ImageManager name="images" initial={p.images ?? []} folder={`products/${p.slug}`} />
 
           {p.type === "main" ? (
             <fieldset className="grid gap-3 sm:grid-cols-2">

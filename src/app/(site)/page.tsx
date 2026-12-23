@@ -1,13 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fact, Placeholder } from "@/components/site/fact";
-import { FanIllustration } from "@/components/site/fan-illustration";
+import { LogoMark } from "@/components/brand/logo";
 import { HeroMedia } from "@/components/site/hero-media";
-import { OrderNowLink } from "@/components/site/order-now";
+import { HeroSlides } from "@/components/site/hero-slides";
 import { WhatsAppButton } from "@/components/site/whatsapp-button";
 import { getDeliveryOptions, getMainProduct, getPublicSettings } from "@/lib/data/catalog";
 import type { DeliveryOption } from "@/lib/data/types";
 import { formatNaira } from "@/lib/money";
+import { whatsappLink } from "@/lib/whatsapp";
+
+function ArrowCircle({ className, diagonal = false }: { className: string; diagonal?: boolean }) {
+  return (
+    <span aria-hidden="true" className={`grid h-10 w-10 place-items-center rounded-full ${className}`}>
+      <svg viewBox="0 0 24 24" className={`h-5 w-5 ${diagonal ? "-rotate-45" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M5 12h14M13 6l6 6-6 6" />
+      </svg>
+    </span>
+  );
+}
 
 export const metadata: Metadata = {
   title: { absolute: "Rechargeable Fan in Lagos | Pay on Delivery | Lumie" },
@@ -32,43 +43,110 @@ export default async function HomePage() {
   const specs = product?.specs ?? {};
   const slowest = specs.runtimes?.[0];
   const zones = zoneSummary(options);
+  const minFee = zones.length ? Math.min(...zones.map((z) => z.fee)) : null;
+  const codAnywhere = zones.some((z) => z.cod);
+  const whatsappHref = whatsappLink(settings.whatsappNumber, "Hi Lumie, I'd like to order a rechargeable fan.");
+  const heroAlt = "The Lumie rechargeable fan";
+  const hasVideo = Boolean(settings.heroVideoMp4 || settings.heroVideoWebm);
+  // Slideshow photos first; then the blackout video; then the product photos; then the logo.
+  const heroMedia = settings.heroSlides.length ? (
+    <HeroSlides slides={settings.heroSlides} alt={heroAlt} />
+  ) : hasVideo || settings.heroPoster ? (
+    <HeroMedia
+      mp4={settings.heroVideoMp4}
+      webm={settings.heroVideoWebm}
+      poster={settings.heroPoster}
+      label="The Lumie fan running during a power cut"
+      className="absolute inset-0"
+    >
+      {settings.heroPoster ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={settings.heroPoster} alt={heroAlt} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+      ) : null}
+    </HeroMedia>
+  ) : product?.images.length ? (
+    <HeroSlides slides={product.images.slice(0, 4)} alt={heroAlt} />
+  ) : (
+    <div className="absolute inset-0 grid place-items-center">
+      <div aria-hidden="true" className="absolute h-80 w-80 rounded-full bg-[radial-gradient(circle,rgba(255,244,125,0.35),transparent_65%)]" />
+      <LogoMark className="relative h-40 w-40 text-glow sm:h-48 sm:w-48" label="Lumie" />
+    </div>
+  );
 
   return (
     <>
-      {/* Hero */}
-      <section className="bg-night text-white">
-        <div className="mx-auto grid max-w-5xl items-center gap-8 px-4 pb-12 pt-6 sm:grid-cols-2 sm:pt-12">
-          <div>
-            <p className="text-sm font-semibold uppercase tracking-widest text-breeze">Rechargeable table fan with light</p>
-            <h1 className="mt-3 text-4xl font-extrabold leading-tight sm:text-5xl">Cool air, even when the light goes.</h1>
-            <p className="mt-5 text-4xl font-extrabold sm:text-5xl">
-              {product?.price_kobo ? formatNaira(product.price_kobo) : <Placeholder>price</Placeholder>}
+      {/* Hero (design B, owner's choice): blue stage, photo slideshow, real facts only */}
+      <section className="px-2 pb-2 sm:px-3 sm:pb-3" aria-labelledby="hero-title">
+        <div className="relative overflow-hidden rounded-[1.75rem] bg-action px-4 pt-9 text-center text-white sm:rounded-[2rem] sm:px-10 sm:pt-14">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-1/2 top-[-26rem] h-[56rem] w-[56rem] -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgba(0,229,255,0.35),transparent_60%)]"
+          />
+          <div className="relative">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] sm:text-sm">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-glow shadow-[0_0_12px_#fff47d]" />
+              {settings.heroKicker ?? "Made for Lagos power cuts"}
             </p>
-            <p className="mt-3 text-lg text-white/90">
+            <h1
+              id="hero-title"
+              className="mx-auto mt-6 max-w-5xl text-[2.9rem] font-extrabold leading-[0.98] tracking-[-0.045em] sm:text-7xl lg:text-8xl"
+            >
+              {settings.heroHeadline ?? "Light off."}{" "}
+              <span className="block text-glow sm:inline">{settings.heroHeadlineAccent ?? "Breeze on."}</span>
+            </h1>
+            <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
+              {settings.heroSubline ??
+                "The rechargeable table fan with a built-in LED light. Order in a minute, we confirm on WhatsApp, and you pay when it arrives."}
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Link
+                href={productHref}
+                className="inline-flex min-h-14 items-center gap-3 rounded-full bg-glow py-2 pl-6 pr-2 text-lg font-bold text-night no-underline shadow-sm hover:brightness-95"
+              >
+                <span>Order now{product?.price_kobo ? ` · ${formatNaira(product.price_kobo)}` : ""}</span>
+                <ArrowCircle className="bg-night text-glow" />
+              </Link>
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener"
+                  className="hidden min-h-14 items-center gap-3 rounded-full bg-white py-2 pl-6 pr-2 font-bold text-night no-underline hover:brightness-95 sm:inline-flex"
+                >
+                  Chat on WhatsApp
+                  <ArrowCircle className="bg-action text-white" diagonal />
+                </a>
+              )}
+            </div>
+            <p className="mt-4 text-sm text-white/90">
+              {product?.price_kobo ? null : <Placeholder>price</Placeholder>}{" "}
               {settings.homeDeliveryLine ?? <Placeholder>TO CONFIRM: delivery line</Placeholder>}
             </p>
-            <OrderNowLink href={productHref} className="mt-6 w-full sm:w-auto" />
           </div>
-          <HeroMedia
-            mp4={settings.heroVideoMp4}
-            webm={settings.heroVideoWebm}
-            poster={settings.heroPoster}
-            label="The Lumie fan running during a power cut"
-          >
-            {settings.heroPoster ? (
-              // The poster is the largest image above the fold: plain <img> with
-              // high priority so it paints first.
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={settings.heroPoster}
-                alt="The Lumie fan running during a power cut"
-                fetchPriority="high"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            ) : (
-              <FanIllustration className="absolute inset-0 h-full w-full" label="Blackout video coming soon" />
+
+          <div className="relative mx-auto mt-8 h-[21rem] max-w-6xl overflow-hidden rounded-t-[1.5rem] bg-night sm:mt-10 sm:h-[26rem] sm:rounded-t-[1.75rem]">
+            {heroMedia}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,102,255,0.35)_0%,transparent_30%,rgba(10,22,40,0.25)_100%)]"
+            />
+            {minFee != null && (
+              <div className="absolute left-3 top-3 rounded-2xl bg-white px-4 py-3 text-left text-night shadow-lg sm:left-7 sm:top-7 sm:px-5 sm:py-4">
+                <p className="text-sm sm:text-base">Lagos delivery from</p>
+                <p className="text-2xl font-extrabold tracking-tight text-action sm:text-3xl">{formatNaira(minFee)}</p>
+              </div>
             )}
-          </HeroMedia>
+            <div className="absolute bottom-7 left-7 hidden rounded-2xl bg-night/85 px-5 py-4 text-left shadow-lg backdrop-blur-sm sm:block">
+              <p className="text-xl font-extrabold tracking-tight text-breeze">Confirmed on WhatsApp</p>
+              <p>before we send it</p>
+            </div>
+            {codAnywhere && (
+              <div className="absolute bottom-3 left-3 rounded-2xl bg-glow px-4 py-3 text-left text-night shadow-lg sm:bottom-7 sm:left-auto sm:right-7 sm:px-5 sm:py-4">
+                <p className="text-lg font-extrabold tracking-tight sm:text-2xl">Pay on delivery</p>
+                <p className="text-sm sm:text-base">Cash or transfer to the rider</p>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 

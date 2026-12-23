@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/admin/action-form";
+import { ImageManager } from "@/components/admin/image-manager";
 import { MediaField } from "@/components/admin/media-field";
 import { Card, dangerButton, Field, inputClass, OwnerOnly, PageTitle, smallButton } from "@/components/admin/ui";
 import { requireOwnerPage } from "@/lib/admin/session";
@@ -34,7 +35,7 @@ export default async function ContentPage() {
   if (!(await requireOwnerPage())) return <OwnerOnly />;
   const supabase = await supabaseServer();
   const [settings, { data: pages }, { data: faqs }] = await Promise.all([
-    readSettings(["announcement", "home_delivery_line", "hero_video_mp4", "hero_video_webm", "hero_poster"]),
+    readSettings(["announcement", "home_delivery_line", "hero_video_mp4", "hero_video_webm", "hero_poster", "hero_kicker", "hero_headline", "hero_headline_accent", "hero_subline", "hero_slides"]),
     supabase.from("pages").select("*").order("slug"),
     supabase.from("faqs").select("*").order("sort_order"),
   ]);
@@ -45,6 +46,20 @@ export default async function ContentPage() {
       <Card title="Home page">
         <ActionForm action={saveHome} submitLabel="Save home page">
           <Field label="Announcement line" name="announcement" defaultValue={settingText(settings.announcement)} maxLength={160} hint="Shown above the header on every page. Blank = hidden. Only true, current offers." />
+          <Field label="Small line above the headline" name="hero_kicker" defaultValue={settingText(settings.hero_kicker)} maxLength={60} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Headline (white)" name="hero_headline" defaultValue={settingText(settings.hero_headline)} maxLength={40} />
+            <Field label="Headline (yellow)" name="hero_headline_accent" defaultValue={settingText(settings.hero_headline_accent)} maxLength={40} />
+          </div>
+          <Field label="Sentence under the headline" name="hero_subline" defaultValue={settingText(settings.hero_subline)} maxLength={220} />
+          <ImageManager
+            name="hero_slides"
+            folder="home"
+            legend="Slideshow photos"
+            max={6}
+            initial={Array.isArray(settings.hero_slides) ? (settings.hero_slides as unknown[]).filter((u): u is string => typeof u === "string") : []}
+            hint="Up to 6 photos; they fade from one to the next. Wide photos (about 16:9, 1600 px wide) with the fan near the middle look best. Save the home page after adding."
+          />
           <Field label="Delivery line" name="home_delivery_line" defaultValue={settingText(settings.home_delivery_line)} maxLength={160} hint="Under the main heading. Only promise what is true for every Lagos area." />
           <div className="grid gap-4 sm:grid-cols-3">
             <MediaField name="hero_video_mp4" label="Blackout video (MP4)" initial={settingText(settings.hero_video_mp4)} accept={["video/mp4"]} maxMb={4} hint="H.264, 720p or lower, under 1.5 MB is best." />

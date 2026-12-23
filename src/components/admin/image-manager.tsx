@@ -6,8 +6,23 @@ import { supabaseBrowser } from "@/lib/supabase/browser";
 const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES = ["image/webp", "image/avif", "image/jpeg", "image/png"];
 
-/** Upload product photos to the media bucket; the order here is the order on the site. */
-export function ImageManager({ name, initial, productSlug }: { name: string; initial: string[]; productSlug: string }) {
+/** Upload photos to the media bucket; the order here is the order on the site. */
+export function ImageManager({
+  name,
+  initial,
+  folder,
+  legend = "Photos",
+  max = 12,
+  hint = "Square photos look best. Up to 12, 5 MB each. Save the product after adding.",
+}: {
+  name: string;
+  initial: string[];
+  /** Storage folder, e.g. "products/<slug>" or "home". */
+  folder: string;
+  legend?: string;
+  max?: number;
+  hint?: string;
+}) {
   const [images, setImages] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -22,12 +37,12 @@ export function ImageManager({ name, initial, productSlug }: { name: string; ini
       if (!TYPES.includes(file.type)) { setError("Use JPG, PNG, WebP or AVIF images."); continue; }
       if (file.size > MAX_BYTES) { setError("Each image must be under 5 MB."); continue; }
       const ext = file.type.split("/")[1].replace("jpeg", "jpg");
-      const path = `products/${productSlug}/${crypto.randomUUID()}.${ext}`;
+      const path = `${folder}/${crypto.randomUUID()}.${ext}`;
       const { error: uploadError } = await supabase.storage.from("media").upload(path, file, { contentType: file.type, cacheControl: "31536000" });
       if (uploadError) { setError("Upload failed. Try again."); continue; }
       added.push(supabase.storage.from("media").getPublicUrl(path).data.publicUrl);
     }
-    setImages((current) => [...current, ...added].slice(0, 12));
+    setImages((current) => [...current, ...added].slice(0, max));
     setBusy(false);
   }
 
@@ -41,7 +56,7 @@ export function ImageManager({ name, initial, productSlug }: { name: string; ini
 
   return (
     <fieldset>
-      <legend className="font-semibold">Photos</legend>
+      <legend className="font-semibold">{legend}</legend>
       <input type="hidden" name={name} value={JSON.stringify(images)} />
       {images.length === 0 && <p className="text-sm text-muted">No photos yet. The site shows a placeholder.</p>}
       <ul className="mt-2 grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -58,9 +73,9 @@ export function ImageManager({ name, initial, productSlug }: { name: string; ini
       </ul>
       <label className="mt-3 inline-flex min-h-tap cursor-pointer items-center rounded-full border-2 border-night px-4 font-semibold">
         {busy ? "Uploading…" : "Add photos"}
-        <input type="file" accept={TYPES.join(",")} multiple className="sr-only" disabled={busy} onChange={(e) => upload(e.target.files)} />
+        <input type="file" accept={TYPES.join(",")} multiple className="sr-only" disabled={busy || images.length >= max} onChange={(e) => upload(e.target.files)} />
       </label>
-      <p className="mt-1 text-sm text-muted">Square photos look best. Up to 12, 5 MB each. Save the product after adding.</p>
+      <p className="mt-1 text-sm text-muted">{hint}</p>
       {error && <p role="alert" className="font-semibold text-[#B42318]">{error}</p>}
     </fieldset>
   );

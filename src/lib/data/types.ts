@@ -51,6 +51,12 @@ export type PublicSettings = {
   heroVideoMp4: string | null;
   heroVideoWebm: string | null;
   heroPoster: string | null;
+  heroKicker: string | null;
+  heroHeadline: string | null;
+  heroHeadlineAccent: string | null;
+  heroSubline: string | null;
+  /** Home slideshow photos, in order (media bucket URLs). */
+  heroSlides: string[];
   metaPixelId: string | null;
   tiktokPixelId: string | null;
   /** When a pay-on-delivery order counts as a Purchase for ads; null = not chosen. */
