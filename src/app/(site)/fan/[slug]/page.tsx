@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -10,6 +9,8 @@ import { FanIllustration } from "@/components/site/fan-illustration";
 import { JsonLd } from "@/components/site/json-ld";
 import { TrackOnView } from "@/components/pixels/track-on-view";
 import { Prose } from "@/components/site/prose";
+import { ProductGallery } from "@/components/shop/product-gallery";
+import { categoryBySlug } from "@/lib/catalog/categories";
 import { WhatsAppButton, WhatsAppLink } from "@/components/site/whatsapp-button";
 import { renderMarkdown } from "@/lib/content";
 import { getDeliveryOptions, getFaqs, getProductBySlug, getPublicSettings } from "@/lib/data/catalog";
@@ -26,9 +27,11 @@ export async function generateMetadata({ params }: PageProps<"/fan/[slug]">): Pr
   const product = await getProductBySlug(slug);
   if (!product) return {};
   const price = product.price_kobo ? `, ${formatNaira(product.price_kobo)}` : "";
+  const named = product.name.startsWith("[") ? "Rechargeable table fan with light" : product.name;
+  const summary = product.description.split("\n")[0]?.replace(/[*_#]/g, "").trim();
   return {
-    title: { absolute: `Rechargeable table fan with light${price} | Lumie` },
-    description: "Rechargeable LED table fan with a built-in light for power cuts. Pay on delivery in Lagos.",
+    title: { absolute: `${named}${price} | Lumie` },
+    description: `${summary || "Rechargeable, for power cuts."} Pay on delivery in Lagos.`.slice(0, 160),
     alternates: { canonical: `/fan/${product.slug}` },
     // A page-level openGraph hides the site's default share image, so point
     // at it explicitly until there is a product photo.
@@ -57,47 +60,45 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
   const productFaqs = faqs.filter((faq) => faq.show_on_product).slice(0, 3);
   const lagosFees = options.filter((option) => option.state === "Lagos").map((option) => option.fee_kobo);
   const lowestLagosFee = lagosFees.length ? Math.min(...lagosFees) : null;
+  const category = categoryBySlug(product.category);
+  // The table-fan detail sections (runtime per speed, size, battery...) show for
+  // products that have those specs; other products show their description.
+  const hasFanSpecs = specs.show_fan_specs !== false && Array.isArray(specs.runtimes) && specs.runtimes.length > 0;
+  const isPlaceholderName = productName.startsWith("[");
+  const displayName = isPlaceholderName ? "Rechargeable table fan with light" : productName;
 
   return (
     <>
       <div className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
         <nav aria-label="Breadcrumb" className="text-sm text-muted">
-          <Link href="/">Home</Link> <span aria-hidden="true">›</span> <span>Rechargeable table fan</span>
+          <Link href="/">Home</Link> <span aria-hidden="true">›</span> <Link href="/shop">Shop</Link>
+          {category && (
+            <>
+              {" "}<span aria-hidden="true">›</span> <Link href={`/shop/${category.slug}`}>{category.name}</Link>
+            </>
+          )}
         </nav>
 
         <div className="mt-4 grid gap-8 sm:grid-cols-2">
-          {/* 1. Gallery: swipe on mobile (CSS scroll snap, no JavaScript) */}
-          <div
-            className="flex snap-x snap-mandatory gap-3 overflow-x-auto rounded-2xl"
-            aria-label="Product photos"
-            role="region"
-            tabIndex={0}
-          >
-            {product.images.length > 0 ? (
-              product.images.map((src, index) => (
-                <div key={src} className="relative aspect-square w-full flex-none snap-center overflow-hidden rounded-2xl bg-mist">
-                  <Image
-                    src={src}
-                    alt={`${productName}, photo ${index + 1}`}
-                    fill
-                    sizes="(min-width: 640px) 480px, 100vw"
-                    priority={index === 0}
-                    className="object-cover"
-                  />
-                </div>
-              ))
-            ) : (
-              <div className="aspect-square w-full flex-none snap-center overflow-hidden rounded-2xl">
-                <FanIllustration className="h-full w-full" />
-              </div>
-            )}
-          </div>
+          {/* 1. Gallery: swipe on mobile, arrows and thumbnails on larger screens */}
+          {product.images.length > 0 ? (
+            <ProductGallery images={product.images} name={displayName} />
+          ) : (
+            <div className="aspect-square w-full overflow-hidden rounded-2xl">
+              <FanIllustration className="h-full w-full" />
+            </div>
+          )}
 
           <div id="order" className="scroll-mt-4">
             {/* 2. Title, price, stock */}
             <h1 className="text-3xl font-extrabold leading-tight">
-              <Fact value={productName.startsWith("[") ? null : productName} need="model name" /> rechargeable table fan
-              with light
+              {hasFanSpecs || isPlaceholderName ? (
+                <>
+                  <Fact value={isPlaceholderName ? null : productName} need="model name" /> rechargeable table fan with light
+                </>
+              ) : (
+                productName
+              )}
             </h1>
             <p className="mt-3 text-4xl font-extrabold">
               {product.price_kobo ? formatNaira(product.price_kobo) : <Placeholder>price</Placeholder>}
@@ -127,7 +128,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
               ) : (
                 <WhatsAppLink
                   number={settings.whatsappNumber}
-                  message={`Hi Lumie, I'd like the ${productName} rechargeable fan. Is it back in stock?`}
+                  message={`Hi Lumie, I'd like the ${displayName}. Is it back in stock?`}
                   className="inline-flex min-h-tap w-full items-center justify-center rounded-full bg-action px-8 text-lg font-bold text-action-ink no-underline"
                 >
                   {inStock ? "Price coming soon: chat with us" : "Chat with us on WhatsApp"}
@@ -135,7 +136,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
               )}
               <WhatsAppLink
                 number={settings.whatsappNumber}
-                message={`Hi Lumie, I have a question about the ${productName} rechargeable fan.`}
+                message={`Hi Lumie, I have a question about the ${displayName}.`}
                 className="text-center font-semibold"
               >
                 Questions? Chat on WhatsApp
@@ -144,7 +145,15 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
           </div>
         </div>
 
-        {/* 5. Runtime per speed */}
+        {product.description.trim() && !hasFanSpecs && (
+          <section className="mt-12 max-w-2xl" aria-labelledby="about">
+            <h2 id="about" className="text-2xl font-bold">About this product</h2>
+            <Prose className="mt-4" html={renderMarkdown(product.description, options)} />
+          </section>
+        )}
+
+        {/* 5. Runtime per speed (table fans with specs) */}
+        {hasFanSpecs && (
         <section className="mt-12" aria-labelledby="runtime">
           <h2 id="runtime" className="text-2xl font-bold">
             How long it runs on one charge
@@ -170,8 +179,10 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
           </table>
           {specs.runtime_tested_by_lumie && <p className="mt-2 text-sm text-muted">Tested by Lumie.</p>}
         </section>
+        )}
 
         {/* 6. Charge time, in the box, size */}
+        {hasFanSpecs && (
         <section className="mt-12" aria-labelledby="details">
           <h2 id="details" className="text-2xl font-bold">Details</h2>
           <dl className="mt-4 grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-3">
@@ -193,6 +204,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
             <dd><Fact value={specs.warranty} need="NEED FACT: warranty terms, or none" /></dd>
           </dl>
         </section>
+        )}
 
         {/* 7. Delivery, pay on delivery, returns */}
         <section className="mt-12 rounded-2xl bg-mist p-6" aria-labelledby="delivery-info">
@@ -245,7 +257,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
       <WhatsAppButton
         raised
         number={settings.whatsappNumber}
-        message={`Hi Lumie, I have a question about the ${productName} rechargeable fan.`}
+        message={`Hi Lumie, I have a question about the ${displayName}.`}
       />
 
       <JsonLd
@@ -253,7 +265,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
           {
             "@context": "https://schema.org",
             "@type": "Product",
-            name: `${productName} rechargeable table fan with light`,
+            name: displayName,
             brand: { "@type": "Brand", name: "Lumie" },
             ...(product.images.length ? { image: product.images } : {}),
             ...(product.price_kobo
@@ -273,7 +285,9 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
             "@type": "BreadcrumbList",
             itemListElement: [
               { "@type": "ListItem", position: 1, name: "Home", item: publicEnv.siteUrl },
-              { "@type": "ListItem", position: 2, name: "Rechargeable table fan", item: `${publicEnv.siteUrl}/fan/${product.slug}` },
+              { "@type": "ListItem", position: 2, name: "Shop", item: `${publicEnv.siteUrl}/shop` },
+              ...(category ? [{ "@type": "ListItem", position: 3, name: category.name, item: `${publicEnv.siteUrl}/shop/${category.slug}` }] : []),
+              { "@type": "ListItem", position: category ? 4 : 3, name: displayName, item: `${publicEnv.siteUrl}/fan/${product.slug}` },
             ],
           },
         ]}

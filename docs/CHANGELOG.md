@@ -5,6 +5,25 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Multi-product shop (2026-12-23)
+
+- New `/shop` and `/shop/<type>` pages for four product types; product cards with
+  photo and price. The header link is now "Shop".
+- Home: "Shop now · from ₦…" button, tiles for each type, and a grid of
+  products.
+- The product page works for any product. It has a photo carousel (swipe,
+  arrows, thumbnails), breadcrumbs by type, and an "About this product"
+  section. The table-fan details only show when they are filled in.
+- Admin: products grouped by type, each with a photo, a **Save price** box
+  (owner only, live at once) and the stock count. The editor adds type, order
+  in the shop and photo permission, plus a link to the supplier listing.
+- Admin: **Import products** loads the catalogue zip (photos to Storage,
+  products in batches). Running it again is safe.
+- Database: `products.category`, `sort_order`, `photo_rights`; a private
+  `product_sources` table. The launch checklist adds photo permission and
+  products without a price or photos. Rollback script included and tested
+  in CI. See `docs/CATALOGUE.md`.
+
 ### Vercel guide and blue WhatsApp button (2026-12-23)
 
 - `docs/VERCEL.md`: step-by-step setup (database, Vercel project, every

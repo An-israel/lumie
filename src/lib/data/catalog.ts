@@ -10,7 +10,7 @@ import type { DeliveryOption, Faq, Page, Product, PublicSettings } from "./types
 // long. cacheLife("days") is only a safety net behind on-demand revalidation.
 
 const PRODUCT_COLUMNS =
-  "id, slug, name, type, price_kobo, bundle_price_kobo, specs, description, images, stock_on_hand, stock_reserved";
+  "id, slug, name, type, category, sort_order, price_kobo, bundle_price_kobo, specs, description, images, stock_on_hand, stock_reserved";
 
 type ProductRow = Omit<Product, "available"> & { stock_on_hand: number; stock_reserved: number };
 
@@ -27,7 +27,8 @@ export async function getActiveProducts(): Promise<Product[]> {
     .from("products")
     .select(PRODUCT_COLUMNS)
     .eq("is_active", true)
-    .order("type");
+    .order("sort_order")
+    .order("name");
   if (error) throw new Error(`products: ${error.message}`);
   return (data as ProductRow[]).map(toProduct);
 }
@@ -44,6 +45,12 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     .maybeSingle();
   if (error) throw new Error(`product ${slug}: ${error.message}`);
   return data ? toProduct(data as ProductRow) : null;
+}
+
+/** Products for the shop pages: everything on sale except the bundle add-on. */
+export async function getShopProducts(category?: string): Promise<Product[]> {
+  const products = (await getActiveProducts()).filter((product) => product.type === "main");
+  return category ? products.filter((product) => product.category === category) : products;
 }
 
 export async function getMainProduct(): Promise<Product | null> {

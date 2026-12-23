@@ -6,7 +6,9 @@ import { ActionForm } from "@/components/admin/action-form";
 import { ImageManager } from "@/components/admin/image-manager";
 import { Card, Field, inputClass, OwnerOnly } from "@/components/admin/ui";
 import { requireOwnerPage } from "@/lib/admin/session";
+import { CATEGORIES } from "@/lib/catalog/categories";
 import type { ProductSpecs } from "@/lib/data/types";
+import { formatNaira } from "@/lib/money";
 import { koboToNaira } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
 import { saveDetails, savePrices } from "../actions";
@@ -20,7 +22,10 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const supabase = await supabaseServer();
-  const { data: p } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
+  const [{ data: p }, { data: source }] = await Promise.all([
+    supabase.from("products").select("*").eq("id", id).maybeSingle(),
+    supabase.from("product_sources").select("supplier_url, supplier_price_kobo, note").eq("product_id", id).maybeSingle(),
+  ]);
   if (!p) notFound();
   const specs = (p.specs ?? {}) as ProductSpecs;
   const runtimes = specs.runtimes ?? [];
@@ -31,6 +36,16 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
       <p><Link href="/admin/products">← Products</Link></p>
       <h1 className="text-2xl font-extrabold">{p.name}</h1>
       <p className="text-muted">Fill in only facts you have checked. Blank fields show “to be confirmed” on the site — never guess.</p>
+
+      <p>
+        {p.is_active ? <Link href={`/fan/${p.slug}`}>View on the site ↗</Link> : <span className="text-muted">Hidden from the site</span>}
+        {source && (
+          <span className="text-muted">
+            {" "}· Sourced from <a href={source.supplier_url} target="_blank" rel="noopener noreferrer">the supplier listing ↗</a>
+            {source.supplier_price_kobo ? ` at ${formatNaira(source.supplier_price_kobo)}` : ""}
+          </span>
+        )}
+      </p>
 
       <Card title="Price">
         <ActionForm action={savePrices} submitLabel="Save prices" confirm="Change this product's prices? New orders use the new price straight away.">
@@ -53,11 +68,30 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
             <label htmlFor="description" className="font-semibold">Description</label>
             <textarea id="description" name="description" defaultValue={p.description} rows={5} maxLength={4000} className={`${inputClass} py-2`} />
           </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="font-semibold">Type
+              <select name="category" defaultValue={p.category} className={inputClass}>
+                {CATEGORIES.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+              </select>
+            </label>
+            <Field label="Order in the shop" name="sort_order" type="number" defaultValue={p.sort_order} hint="Lower numbers show first" />
+          </div>
           <ImageManager name="images" initial={p.images ?? []} folder={`products/${p.slug}`} />
+          <label className="font-semibold">Who owns these photos?
+            <select name="photo_rights" defaultValue={p.photo_rights} className={inputClass}>
+              <option value="own">My own photos</option>
+              <option value="supplier_permission">Supplier&apos;s photos, and I have their permission</option>
+              <option value="supplier_unconfirmed">Supplier&apos;s photos, permission not yet confirmed</option>
+            </select>
+          </label>
 
           {p.type === "main" ? (
             <fieldset className="grid gap-3 sm:grid-cols-2">
               <legend className="mb-2 text-lg font-bold">Specs</legend>
+              <label className="flex min-h-tap items-center gap-2 font-semibold sm:col-span-2">
+                <input type="checkbox" name="show_fan_specs" defaultChecked={specs.show_fan_specs !== false && runtimes.length > 0} />
+                Show the table-fan details on the site (runtime per speed, size, battery, charge time, warranty)
+              </label>
               <Field label="Size (inches)" name="size_inch" type="number" defaultValue={specs.size_inch} />
               <Field label="Battery (mAh)" name="battery_mah" type="number" defaultValue={specs.battery_mah} />
               <Field label="Light" name="light" defaultValue={specs.light} />

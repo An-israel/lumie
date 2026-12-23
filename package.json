@@ -22,6 +22,7 @@
     "@vercel/analytics": "^2.0.1",
     "@vercel/otel": "^2.3.0",
     "@vercel/speed-insights": "^2.1.1",
+    "fflate": "^0.8.4",
     "marked": "^18.4.4",
     "next": "16.5.3",
     "pino": "^10.4.0",

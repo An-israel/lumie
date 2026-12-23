@@ -232,6 +232,20 @@ test.describe.serial("owner", () => {
     await expect(owner.getByText(`price_kobo: ${TEST_PRICES.fan} → 1300000`).first()).toBeVisible();
   });
 
+  test("owner changes a price from the products list; the shop updates at once", async () => {
+    await owner.goto("/admin/products");
+    const row = owner.locator("li").filter({ has: owner.locator(`input[name="price"]`) }).filter({ hasText: /fan/i }).first();
+    const name = (await row.getByRole("heading").textContent())?.trim();
+    await row.getByLabel("Price (₦)").fill("13500");
+    await row.getByRole("button", { name: "Save price" }).click();
+    await expect(row.getByText("Price saved.")).toBeVisible();
+    const { data } = await db().from("products").select("slug").eq("price_kobo", 1_350_000).eq("name", name!).single();
+    await owner.goto(`/fan/${data!.slug}`);
+    await expect(owner.locator("#main #order")).toContainText("₦13,500");
+    await owner.goto("/shop");
+    await expect(owner.locator("#main").getByText("₦13,500").first()).toBeVisible();
+  });
+
   test("owner sees what still blocks launch", async () => {
     await owner.goto("/admin/launch");
     await expect(owner.getByTestId("launch-summary")).toContainText("left before launch");

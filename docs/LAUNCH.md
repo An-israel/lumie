@@ -98,6 +98,11 @@ Full click-by-click version: `docs/VERCEL.md`.
    - admin → Settings: `paystack_public_key` = `pk_live_…`;
    - redeploy. Admin → System shows **Live keys**, and the TEST MODE banner is gone.
 
+## 6b. Products (you)
+
+- Import the catalogue (Admin → Products → Import products) and check the
+  prices, stock and photo permission. See `docs/CATALOGUE.md`.
+
 ## 7. Final check (me, with you)
 
 1. `node scripts/launch/check.mjs https://<domain>`: must print "Launch check passed".

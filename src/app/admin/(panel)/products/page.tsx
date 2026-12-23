@@ -3,9 +3,10 @@ import Link from "next/link";
 import { ActionForm } from "@/components/admin/action-form";
 import { Card, Field, inputClass, PageTitle, smallButton } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/admin/session";
-import { formatNaira } from "@/lib/money";
+import { CATEGORIES } from "@/lib/catalog/categories";
+import { formatNaira, koboToNaira } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
-import { createProduct, saveStock } from "./actions";
+import { createProduct, saveQuickPrice, saveStock } from "./actions";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -14,43 +15,73 @@ export default async function ProductsPage() {
   const supabase = await supabaseServer();
   const { data: products } = await supabase
     .from("products")
-    .select("id, name, slug, type, price_kobo, bundle_price_kobo, stock_on_hand, stock_reserved, low_stock_threshold, is_active, version")
-    .order("type")
-    .order("created_at");
+    .select("id, name, slug, type, category, sort_order, images, photo_rights, price_kobo, bundle_price_kobo, stock_on_hand, stock_reserved, low_stock_threshold, is_active, version")
+    .order("sort_order")
+    .order("name");
   const isOwner = session.role === "owner";
   return (
     <div className="space-y-4">
-      <PageTitle>Products</PageTitle>
-      <ul className="space-y-3">
-        {(products ?? []).map((p) => {
-          const available = p.stock_on_hand - p.stock_reserved;
-          const low = p.low_stock_threshold != null && available <= p.low_stock_threshold;
-          return (
-            <li key={p.id}>
-              <Card>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-lg font-bold">{isOwner ? <Link href={`/admin/products/${p.id}`}>{p.name}</Link> : p.name}</h2>
-                    <p className="text-sm text-muted">
-                      {p.type === "main" ? "Fan" : "Add-on"} · {p.is_active ? "On sale" : "Hidden"} · Price {p.price_kobo ? formatNaira(p.price_kobo) : "not set"}
-                      {p.bundle_price_kobo ? ` · Bundle ${formatNaira(p.bundle_price_kobo)}` : ""}
-                    </p>
-                    <p className={low ? "font-semibold text-[#B42318]" : ""}>{available} available · {p.stock_reserved} held by open orders</p>
-                  </div>
-                  <ActionForm action={saveStock} submitLabel="Save count" submitClassName={smallButton} className="flex flex-wrap items-end gap-3">
-                    <input type="hidden" name="id" value={p.id} />
-                    <input type="hidden" name="version" value={p.version} />
-                    <input type="hidden" name="stock_reserved" value={p.stock_reserved} />
-                    <label className="font-semibold">In stock (on hand)
-                      <input name="stock_on_hand" type="number" min={p.stock_reserved} max={100000} defaultValue={p.stock_on_hand} className={`${inputClass} w-28`} />
-                    </label>
-                  </ActionForm>
-                </div>
-              </Card>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <PageTitle>Products</PageTitle>
+        {isOwner && <Link href="/admin/products/import" className="font-semibold">Import products</Link>}
+      </div>
+      <p className="text-muted">
+        {(products ?? []).length} products. {isOwner ? "Change a price and press Save price: the site updates straight away." : "You can update stock counts."}
+      </p>
+      {CATEGORIES.map((category) => {
+        const items = (products ?? []).filter((p) => p.category === category.slug);
+        if (!items.length) return null;
+        return (
+          <details key={category.slug} open className="rounded-2xl border border-mist bg-white p-3 sm:p-4">
+            <summary className="min-h-tap cursor-pointer content-center text-lg font-bold">
+              {category.name} <span className="font-normal text-muted">({items.length})</span>
+            </summary>
+            <ul className="mt-2 divide-y divide-mist">
+              {items.map((p) => {
+                const available = p.stock_on_hand - p.stock_reserved;
+                const low = p.low_stock_threshold != null && available <= p.low_stock_threshold;
+                return (
+                  <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+                    {p.images?.[0] ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.images[0]} alt="" width={56} height={56} loading="lazy" className="h-14 w-14 rounded-lg object-cover" />
+                    ) : (
+                      <span className="h-14 w-14 rounded-lg bg-mist" aria-hidden="true" />
+                    )}
+                    <div className="min-w-48 flex-1">
+                      <h2 className="font-bold leading-snug">{isOwner ? <Link href={`/admin/products/${p.id}`}>{p.name}</Link> : p.name}</h2>
+                      <p className="text-sm text-muted">
+                        {p.type === "main" ? "" : "Bundle add-on · "}
+                        {p.is_active ? "On sale" : "Hidden"} · Price {p.price_kobo ? formatNaira(p.price_kobo) : "not set"}
+                        {p.bundle_price_kobo ? ` · Bundle ${formatNaira(p.bundle_price_kobo)}` : ""}
+                        {p.photo_rights === "supplier_unconfirmed" ? " · Photo permission needed" : ""}
+                      </p>
+                      <p className={`text-sm ${low ? "font-semibold text-[#B42318]" : ""}`}>{available} available · {p.stock_reserved} held by open orders</p>
+                    </div>
+                    {isOwner && (
+                      <ActionForm action={saveQuickPrice} submitLabel="Save price" submitClassName={smallButton} className="flex flex-wrap items-end gap-2">
+                        <input type="hidden" name="id" value={p.id} />
+                        <input type="hidden" name="version" value={p.version} />
+                        <label className="block text-sm font-semibold">Price (₦)
+                          <input name="price" inputMode="decimal" required defaultValue={p.price_kobo ? koboToNaira(p.price_kobo) : ""} className={`${inputClass} w-32!`} />
+                        </label>
+                      </ActionForm>
+                    )}
+                    <ActionForm action={saveStock} submitLabel="Save count" submitClassName={smallButton} className="flex flex-wrap items-end gap-2">
+                      <input type="hidden" name="id" value={p.id} />
+                      <input type="hidden" name="version" value={p.version} />
+                      <input type="hidden" name="stock_reserved" value={p.stock_reserved} />
+                      <label className="block text-sm font-semibold">In stock (on hand)
+                        <input name="stock_on_hand" type="number" min={p.stock_reserved} max={100000} defaultValue={p.stock_on_hand} className={`${inputClass} w-24!`} />
+                      </label>
+                    </ActionForm>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        );
+      })}
       {isOwner && (
         <Card title="Add a product">
           <ActionForm action={createProduct} submitLabel="Add product" submitClassName={smallButton}>

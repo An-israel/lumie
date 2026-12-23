@@ -11,6 +11,7 @@ const [baseUrl = "http://127.0.0.1:3000", outDir = "preview-output/screenshots"]
 
 const PAGES = [
   ["home", "/"],
+  ["shop", "/shop"],
   ["product", "/fan/rechargeable-table-fan"],
   ["faq", "/faq"],
   ["contact", "/contact"],

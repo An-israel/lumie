@@ -10,7 +10,7 @@ export default function ErrorPage({ reset }: { error: Error & { digest?: string 
       <button type="button" onClick={reset} className="min-h-tap rounded-full bg-night px-6 font-bold text-white">
         Try again
       </button>
-      <Link href="/fan/rechargeable-table-fan#order" className="inline-flex min-h-tap items-center rounded-full bg-action px-8 text-lg font-bold text-action-ink no-underline">
+      <Link href="/shop" className="inline-flex min-h-tap items-center rounded-full bg-action px-8 text-lg font-bold text-action-ink no-underline">
         Order now
       </Link>
       <Link href="/contact" className="font-semibold">Chat with us on WhatsApp</Link>

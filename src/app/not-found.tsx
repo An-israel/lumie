@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="text-sm font-semibold uppercase tracking-widest text-breeze">Page not found</p>
       <h1 className="text-3xl font-extrabold">This page went off with the light.</h1>
       <p className="max-w-md text-white/85">The page you wanted isn&apos;t here, but the fan still is.</p>
-      <OrderNowLink href="/fan/rechargeable-table-fan#order" />
+      <OrderNowLink href="/shop">Go to the shop</OrderNowLink>
       <Link href="/contact" className="font-semibold text-breeze">Chat with us on WhatsApp</Link>
     </main>
   );

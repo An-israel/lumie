@@ -229,7 +229,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
     return (
       <div className="py-10 text-center">
         <p className="text-lg font-semibold">Your cart is empty.</p>
-        <Link href="/fan/rechargeable-table-fan" className="mt-4 inline-block font-semibold">See the rechargeable fan</Link>
+        <Link href="/shop" className="mt-4 inline-block font-semibold">Go to the shop</Link>
       </div>
     );
   }

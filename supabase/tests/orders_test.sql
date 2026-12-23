@@ -508,6 +508,54 @@ begin
 end;
 $$;
 
+-- Catalogue: photo permission gate, supplier links kept private, owner-only prices.
+do $$
+declare
+  owner_id uuid := (select id from public.profiles where role = 'owner' limit 1);
+  staff_id uuid := (select id from public.profiles where role = 'staff' limit 1);
+  pid uuid;
+  r jsonb;
+begin
+  insert into public.products (slug, name, type, category, price_kobo, images, photo_rights, is_active)
+  values ('test-catalogue-fan', 'Test catalogue fan', 'main', 'handheld-fan', 1500000,
+          array['https://example.com/a.jpg'], 'supplier_unconfirmed', true)
+  returning id into pid;
+  insert into public.product_sources (product_id, supplier_url, supplier_price_kobo) values (pid, 'https://example.com/item', 500000);
+  perform pg_temp.expect_error($q$insert into public.products (slug, name, type, category) values ('bad-cat', 'Bad', 'main', 'toaster')$q$, 'check');
+
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+  r := public.launch_readiness();
+  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(r) i where i->>'key' = 'photo_rights' and not (i->>'ok')::boolean),
+    'supplier photos without permission show on the checklist');
+  update public.products set photo_rights = 'supplier_permission' where id = pid;
+  r := public.launch_readiness();
+  perform pg_temp.assert(not exists (select 1 from jsonb_array_elements(r) i where i->>'key' = 'photo_rights' and not (i->>'ok')::boolean)
+    or (select count(*) from public.products where is_active and photo_rights = 'supplier_unconfirmed') > 0,
+    'the photo row clears once permission is recorded');
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+
+  set local role anon;
+  perform pg_temp.expect_error('select count(*) from public.product_sources', 'permission denied');
+  perform pg_temp.assert((select category from public.products where id = pid) = 'handheld-fan', 'visitors can read the category');
+  reset role;
+
+  if staff_id is not null then
+    perform set_config('request.jwt.claim.sub', staff_id::text, true);
+    perform set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+    set local role authenticated;
+    perform pg_temp.expect_error(format('update public.products set price_kobo = 1 where id = %L', pid), '');
+    perform pg_temp.assert((select count(*) from public.product_sources where product_id = pid) = 1, 'staff can read supplier links');
+    update public.product_sources set note = 'x' where product_id = pid;
+    reset role;
+    perform pg_temp.assert((select note from public.product_sources where product_id = pid) is null, 'staff cannot change supplier links');
+    perform set_config('request.jwt.claim.sub', '', true);
+    perform set_config('request.jwt.claims', '', true);
+  end if;
+end;
+$$;
+
 rollback;
 
 select 'ALL DATABASE TESTS PASSED' as result;

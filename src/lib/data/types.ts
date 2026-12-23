@@ -10,6 +10,8 @@ export type ProductSpecs = {
   weight?: string | null;
   warranty?: string | null;
   specs?: { label: string; value: string }[];
+  /** Show the table-fan sections (runtime per speed, size, battery…). Off for catalogue products until filled in. */
+  show_fan_specs?: boolean;
 };
 
 export type Product = {
@@ -17,6 +19,9 @@ export type Product = {
   slug: string;
   name: string;
   type: "main" | "addon";
+  /** Shop section: table-fan, handheld-fan, standing-fan or lamp-power-bank. */
+  category: string;
+  sort_order: number;
   price_kobo: number | null;
   bundle_price_kobo: number | null;
   specs: ProductSpecs;

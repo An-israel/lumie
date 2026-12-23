@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Fact, Placeholder } from "@/components/site/fact";
+import { Placeholder } from "@/components/site/fact";
+import { ProductGrid } from "@/components/shop/product-card";
+import { CATEGORIES } from "@/lib/catalog/categories";
 import { LogoMark } from "@/components/brand/logo";
 import { HeroMedia } from "@/components/site/hero-media";
 import { HeroSlides } from "@/components/site/hero-slides";
 import { WhatsAppButton } from "@/components/site/whatsapp-button";
-import { getDeliveryOptions, getMainProduct, getPublicSettings } from "@/lib/data/catalog";
+import { getDeliveryOptions, getPublicSettings, getShopProducts } from "@/lib/data/catalog";
+import Image from "next/image";
 import type { DeliveryOption } from "@/lib/data/types";
 import { formatNaira } from "@/lib/money";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -38,10 +41,12 @@ function zoneSummary(options: DeliveryOption[]) {
 }
 
 export default async function HomePage() {
-  const [product, settings, options] = await Promise.all([getMainProduct(), getPublicSettings(), getDeliveryOptions()]);
-  const productHref = product ? `/fan/${product.slug}#order` : "/fan/rechargeable-table-fan";
-  const specs = product?.specs ?? {};
-  const slowest = specs.runtimes?.[0];
+  const [products, settings, options] = await Promise.all([getShopProducts(), getPublicSettings(), getDeliveryOptions()]);
+  const prices = products.map((p) => p.price_kobo).filter((p): p is number => p !== null);
+  const fromPrice = prices.length ? Math.min(...prices) : null;
+  const product = products.find((p) => p.images.length) ?? null;
+  const tiles = CATEGORIES.map((c) => ({ ...c, items: products.filter((p) => p.category === c.slug) })).filter((c) => c.items.length);
+  const picks = tiles.flatMap((c) => c.items.slice(0, tiles.length > 1 ? 2 : 8)).slice(0, 8);
   const zones = zoneSummary(options);
   const minFee = zones.length ? Math.min(...zones.map((z) => z.fee)) : null;
   const codAnywhere = zones.some((z) => z.cod);
@@ -100,10 +105,10 @@ export default async function HomePage() {
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
-                href={productHref}
+                href="/shop"
                 className="inline-flex min-h-14 items-center gap-3 rounded-full bg-glow py-2 pl-6 pr-2 text-lg font-bold text-night no-underline shadow-sm hover:brightness-95"
               >
-                <span>Order now{product?.price_kobo ? ` · ${formatNaira(product.price_kobo)}` : ""}</span>
+                <span>Shop now{fromPrice ? ` · from ${formatNaira(fromPrice)}` : ""}</span>
                 <ArrowCircle className="bg-night text-glow" />
               </Link>
               {whatsappHref && (
@@ -119,7 +124,6 @@ export default async function HomePage() {
               )}
             </div>
             <p className="mt-4 text-sm text-white/90">
-              {product?.price_kobo ? null : <Placeholder>price</Placeholder>}{" "}
               {settings.homeDeliveryLine ?? <Placeholder>TO CONFIRM: delivery line</Placeholder>}
             </p>
           </div>
@@ -150,30 +154,49 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Quick facts (owner's figures only) */}
-      <section className="mx-auto max-w-5xl px-4 py-12" aria-labelledby="facts">
-        <h2 id="facts" className="text-2xl font-bold">
-          Made for nights without light
-        </h2>
-        <ul className="mt-6 grid gap-4 sm:grid-cols-3">
-          <li className="rounded-2xl bg-mist p-5">
-            <p className="text-3xl font-extrabold">
-              <Fact value={slowest?.hours != null ? `${slowest.hours} hrs` : null} need="NEED FACT: runtime on Speed 1" />
-            </p>
-            <p className="mt-1 text-muted">on the lowest speed, on one charge</p>
-          </li>
-          <li className="rounded-2xl bg-mist p-5">
-            <p className="text-3xl font-extrabold">Built-in light</p>
-            <p className="mt-1 text-muted">LED light, so you are not left in the dark</p>
-          </li>
-          <li className="rounded-2xl bg-mist p-5">
-            <p className="text-3xl font-extrabold">
-              <Fact value={specs.charge_time} need="NEED FACT: charge time" />
-            </p>
-            <p className="mt-1 text-muted">to charge fully</p>
-          </li>
-        </ul>
-      </section>
+      {/* Shop by type */}
+      {tiles.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 py-12" aria-labelledby="types">
+          <h2 id="types" className="text-2xl font-bold sm:text-3xl">Shop by type</h2>
+          <ul className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {tiles.map((tile) => (
+              <li key={tile.slug} className="group relative overflow-hidden rounded-2xl bg-night text-white">
+                <div className="relative aspect-[4/3] sm:aspect-square">
+                  {tile.items[0]?.images[1] || tile.items[0]?.images[0] ? (
+                    <Image
+                      src={(tile.items[0].images[1] ?? tile.items[0].images[0]) as string}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 280px, 50vw"
+                      className="object-cover opacity-90 transition duration-300 group-hover:scale-105"
+                    />
+                  ) : null}
+                  <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night via-night/30 to-transparent" />
+                </div>
+                <div className="absolute inset-x-0 bottom-0 p-3 sm:p-4">
+                  <Link href={`/shop/${tile.slug}`} className="text-base font-bold text-white no-underline after:absolute after:inset-0 sm:text-lg">
+                    {tile.name}
+                  </Link>
+                  <p className="text-sm text-white/80">{tile.items.length} products</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* A few from each type */}
+      {picks.length > 0 && (
+        <section className="mx-auto max-w-6xl px-4 pb-12" aria-labelledby="picks">
+          <div className="flex items-end justify-between gap-4">
+            <h2 id="picks" className="text-2xl font-bold sm:text-3xl">Shop the range</h2>
+            <Link href="/shop" className="font-semibold">See everything</Link>
+          </div>
+          <div className="mt-6">
+            <ProductGrid products={picks} />
+          </div>
+        </section>
+      )}
 
       {/* Delivery and pay on delivery */}
       <section className="bg-mist" aria-labelledby="delivery">

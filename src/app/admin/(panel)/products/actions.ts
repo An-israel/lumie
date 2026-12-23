@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { adminAction, AdminInputError, check, intField, nairaField, text, type ActionContext, type ActionResult } from "@/lib/admin/action";
+import { isCategory } from "@/lib/catalog/categories";
 import type { ProductSpecs } from "@/lib/data/types";
 import { publicEnv } from "@/lib/env.public";
 import { supabaseServer } from "@/lib/supabase/server";
@@ -40,6 +41,7 @@ function specsFromForm(form: FormData, type: string): ProductSpecs {
     });
     return { specs };
   }
+  const showFanSpecs = form.get("show_fan_specs") === "on";
   const runtimes = [1, 2, 3].map((n) => {
     const raw = text(form, `runtime_${n}`);
     const hours = raw ? Number(raw) : null;
@@ -57,6 +59,7 @@ function specsFromForm(form: FormData, type: string): ProductSpecs {
     dimensions: orNull(text(form, "dimensions", 80)),
     weight: orNull(text(form, "weight", 40)),
     warranty: orNull(text(form, "warranty", 300)),
+    show_fan_specs: showFanSpecs,
   };
 }
 
@@ -80,12 +83,19 @@ export async function saveDetails(_state: ActionResult, form: FormData): Promise
     if (name.length < 2) throw new AdminInputError("Enter the product name.");
     const type = text(form, "type");
     const threshold = intField(form, "low_stock_threshold", { min: 0, max: 10_000 });
+    const category = text(form, "category");
+    if (!isCategory(category)) throw new AdminInputError("Choose the product type.");
+    const photoRights = text(form, "photo_rights");
+    if (!["own", "supplier_permission", "supplier_unconfirmed"].includes(photoRights)) throw new AdminInputError("Choose who owns the photos.");
     await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), {
       name,
       description: text(form, "description", 4000),
       specs: specsFromForm(form, type),
       images: imagesFromForm(form),
       low_stock_threshold: threshold,
+      category,
+      sort_order: intField(form, "sort_order", { min: 0, max: 100_000 }) ?? 1000,
+      photo_rights: photoRights,
       is_active: form.get("is_active") === "on",
     });
     return "Product saved.";
@@ -99,6 +109,16 @@ export async function savePrices(_state: ActionResult, form: FormData): Promise<
     if (price === 0 || bundle === 0) throw new AdminInputError("Prices must be more than ₦0. Leave blank if not set yet.");
     await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), { price_kobo: price, bundle_price_kobo: bundle });
     return "Prices saved.";
+  });
+}
+
+/** Quick price change from the products list (owner only; the database checks too). */
+export async function saveQuickPrice(_state: ActionResult, form: FormData): Promise<ActionResult> {
+  return adminAction("owner", async (_session, ctx) => {
+    const price = nairaField(form, "price", { required: true });
+    if (!price) throw new AdminInputError("Enter a price above ₦0.");
+    await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), { price_kobo: price });
+    return "Price saved. It's live on the site now.";
   });
 }
 

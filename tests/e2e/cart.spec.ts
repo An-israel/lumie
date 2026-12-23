@@ -19,7 +19,9 @@ test.beforeEach(async () => {
 
 test("home → product → add to cart → bundle add and remove → persists after reload", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("link", { name: "Order now" }).first().click();
+  await page.getByRole("link", { name: /^Shop now/ }).click();
+  await expect(page).toHaveURL(/\/shop$/);
+  await page.locator(`#main a[href="/fan/${FAN}"]`).first().click();
   await expect(page).toHaveURL(new RegExp(`/fan/${FAN}`));
 
   await page.locator("#main #order").getByRole("button", { name: "Order now" }).click();

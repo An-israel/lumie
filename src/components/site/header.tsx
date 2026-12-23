@@ -3,7 +3,7 @@ import { CartButton } from "@/components/cart/cart-button";
 import { Logo } from "@/components/brand/logo";
 
 const NAV = [
-  { href: "/fan/rechargeable-table-fan", label: "The fan" },
+  { href: "/shop", label: "Shop" },
   { href: "/delivery", label: "Delivery" },
   { href: "/faq", label: "FAQ" },
   { href: "/contact", label: "Contact" },
