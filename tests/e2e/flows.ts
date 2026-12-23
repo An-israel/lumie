@@ -38,7 +38,16 @@ export async function placeOrderOk(page: Page, how: "click" | "dblclick" = "clic
   } catch {
     // Our own error messages live inside <main>; Next's route announcer is outside it.
     const message = await page.locator("main [role=alert]").allTextContents();
-    throw new Error(`Order not placed: ${message.join(" | ") || "no message shown"}`);
+    // Name the flagged fields and what the form holds, so a failure in CI says why.
+    const invalid = await page.locator("main [aria-invalid=true]").evaluateAll((els) =>
+      els.map((el) => {
+        const input = el as HTMLInputElement;
+        const label = input.labels?.[0]?.textContent?.trim() || input.name || input.id;
+        return `${label}="${input.type === "radio" ? input.checked : input.value}"`;
+      }),
+    );
+    const area = await page.locator('main input[type=radio]:checked').evaluateAll((els) => els.map((el) => (el as HTMLInputElement).labels?.[0]?.textContent?.trim()));
+    throw new Error(`Order not placed: ${message.join(" | ") || "no message shown"}; invalid: ${invalid.join(", ") || "none"}; checked: ${area.join(", ") || "none"}`);
   }
 }
 
