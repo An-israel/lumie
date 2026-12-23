@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Fact } from "@/components/site/fact";
 import { WhatsAppButton, WhatsAppLink } from "@/components/site/whatsapp-button";
 import { getPublicSettings } from "@/lib/data/catalog";
 import { formatNigerianPhone } from "@/lib/phone";
@@ -26,30 +25,28 @@ export default async function ContactPage() {
           Chat on WhatsApp
         </WhatsAppLink>
         <dl className="mt-8 space-y-3">
-          <div>
-            <dt className="font-semibold">WhatsApp and phone</dt>
-            <dd>
-              {settings.whatsappNumber ? (
+          {settings.whatsappNumber && (
+            <div>
+              <dt className="font-semibold">WhatsApp and phone</dt>
+              <dd>
                 <a href={`tel:${settings.whatsappNumber}`}>{formatNigerianPhone(settings.whatsappNumber)}</a>
-              ) : (
-                <Fact value={null} need="my business number" />
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Email</dt>
-            <dd>
-              {settings.businessEmail ? (
+              </dd>
+            </div>
+          )}
+          {settings.businessEmail && (
+            <div>
+              <dt className="font-semibold">Email</dt>
+              <dd>
                 <a href={`mailto:${settings.businessEmail}`}>{settings.businessEmail}</a>
-              ) : (
-                <Fact value={null} need="TO CONFIRM: business email" />
-              )}
-            </dd>
-          </div>
-          <div>
-            <dt className="font-semibold">Hours</dt>
-            <dd><Fact value={settings.contactHours} need="TO CONFIRM: contact hours" /></dd>
-          </div>
+              </dd>
+            </div>
+          )}
+          {settings.contactHours && (
+            <div>
+              <dt className="font-semibold">Hours</dt>
+              <dd>{settings.contactHours}</dd>
+            </div>
+          )}
         </dl>
       </div>
       <div>

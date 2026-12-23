@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Placeholder } from "@/components/site/fact";
 import { ProductGrid } from "@/components/shop/product-card";
 import { CATEGORIES } from "@/lib/catalog/categories";
 import { LogoMark } from "@/components/brand/logo";
@@ -123,9 +122,7 @@ export default async function HomePage() {
                 </a>
               )}
             </div>
-            <p className="mt-4 text-sm text-white/90">
-              {settings.homeDeliveryLine ?? <Placeholder>TO CONFIRM: delivery line</Placeholder>}
-            </p>
+            {settings.homeDeliveryLine && <p className="mt-4 text-sm text-white/90">{settings.homeDeliveryLine}</p>}
           </div>
 
           <div className="relative mx-auto mt-8 h-[21rem] max-w-6xl overflow-hidden rounded-t-[1.5rem] bg-night sm:mt-10 sm:h-[26rem] sm:rounded-t-[1.75rem]">

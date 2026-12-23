@@ -23,8 +23,15 @@ async function get(path) {
   return { res, text: await res.text() };
 }
 
-const PLACEHOLDER = /data-placeholder|<mark class="placeholder">/;
-const DRAFT = /DRAFT: owner to approve/i;
+// Notes buyers must never see (same list as src/lib/placeholders.ts). These
+// always fail, before and after launch: pages hide anything unfinished.
+const BUYER_FORBIDDEN = [
+  /\[(?:NEED FACT|TO CONFIRM|ASK ME)[^\]]*\]/i, /\[model name\]/i, /\bTBC\b/i,
+  /supplier.s figure/i, /to be checked/i, /owner to approve/i, /lawyer to check/i,
+];
+const visibleText = (html) => html
+  .replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ")
+  .replace(/<[^>]+>/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 
 // 1. Health.
 {
@@ -49,12 +56,11 @@ for (const path of paths) {
   let res, text;
   try { ({ res, text } = await get(path)); } catch (error) { fail(`${path}: ${error.message}`); continue; }
   if (res.status !== 200) { fail(`${path}: status ${res.status}`); continue; }
-  if (PLACEHOLDER.test(text)) {
-    const found = [...text.matchAll(/<mark[^>]*(?:data-placeholder|class="placeholder")[^>]*>([\s\S]*?)<\/mark>/g)]
-      .map((m) => m[1].replace(/<[^>]+>/g, "").replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&").trim());
-    (allowPlaceholders ? warnings.push.bind(warnings) : fail)(`${path}: placeholders left: ${[...new Set(found)].slice(0, 6).join(", ") || "(see page)"}`);
+  {
+    const visible = visibleText(text);
+    const found = BUYER_FORBIDDEN.map((pattern) => visible.match(pattern)?.[0]).filter(Boolean);
+    if (found.length) fail(`${path}: shows notes buyers must never see: ${found.join(", ")}`);
   }
-  if (DRAFT.test(text)) (allowPlaceholders ? warnings.push.bind(warnings) : fail)(`${path}: page is still marked DRAFT`);
   const indexable = !["/cart", "/checkout", "/track"].includes(path);
   if (indexable) {
     if (!/<title>[^<]{10,}<\/title>/.test(text)) fail(`${path}: missing or short <title>`);

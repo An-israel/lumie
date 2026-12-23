@@ -16,6 +16,13 @@ the store launches; until then entries are grouped by build step.
    box, or with placeholder text; the admin names what is missing and the
    database trigger `products_publish_guard` enforces the same rule.
    Migration `20261223140000_published` (rollback tested in CI).
+2. **No placeholders for buyers.** Public pages never show `[NEED FACT…]`,
+   `[model name]`, TBC, "supplier's figure", "to be checked", draft banners
+   or lawyer notes. Owner-written text (policy pages, FAQs, descriptions)
+   loses any paragraph, list item or table row that still holds one
+   (`src/lib/placeholders.ts`); a FAQ with no answer left is hidden; spec,
+   contact and footer rows with no value are left out instead of shown blank.
+   The launch check now fails on any of these, before and after launch.
 
 ### Fix: first deploy on a new Supabase project (2026-12-23)
 

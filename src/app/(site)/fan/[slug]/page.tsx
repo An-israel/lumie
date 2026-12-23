@@ -1,18 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { DeliveryChecker } from "@/components/site/delivery-checker";
-import { Fact, Placeholder } from "@/components/site/fact";
 import { FanIllustration } from "@/components/site/fan-illustration";
 import { JsonLd } from "@/components/site/json-ld";
 import { TrackOnView } from "@/components/pixels/track-on-view";
 import { Prose } from "@/components/site/prose";
 import { ProductGallery } from "@/components/shop/product-gallery";
 import { categoryBySlug } from "@/lib/catalog/categories";
+import { hasPlaceholderText } from "@/lib/catalog/publish";
 import { WhatsAppButton, WhatsAppLink } from "@/components/site/whatsapp-button";
-import { renderMarkdown } from "@/lib/content";
+import { renderMarkdown, stripPlaceholderLines } from "@/lib/content";
 import { getDeliveryOptions, getFaqs, getProductBySlug, getPublicSettings } from "@/lib/data/catalog";
 import { publicEnv } from "@/lib/env.public";
 import { formatNaira } from "@/lib/money";
@@ -27,8 +27,8 @@ export async function generateMetadata({ params }: PageProps<"/fan/[slug]">): Pr
   const product = await getProductBySlug(slug);
   if (!product) return {};
   const price = product.price_kobo ? `, ${formatNaira(product.price_kobo)}` : "";
-  const named = product.name.startsWith("[") ? "Rechargeable table fan with light" : product.name;
-  const summary = product.description.split("\n")[0]?.replace(/[*_#]/g, "").trim();
+  const named = product.name;
+  const summary = stripPlaceholderLines(product.description).split("\n")[0]?.replace(/[*_#]/g, "").trim();
   return {
     title: { absolute: `${named}${price} | Lumie` },
     description: `${summary || "Rechargeable, for power cuts."} Pay on delivery in Lagos.`.slice(0, 160),
@@ -61,11 +61,21 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
   const lagosFees = options.filter((option) => option.state === "Lagos").map((option) => option.fee_kobo);
   const lowestLagosFee = lagosFees.length ? Math.min(...lagosFees) : null;
   const category = categoryBySlug(product.category);
-  // The table-fan detail sections (runtime per speed, size, battery...) show for
-  // products that have those specs; other products show their description.
-  const hasFanSpecs = specs.show_fan_specs !== false && Array.isArray(specs.runtimes) && specs.runtimes.length > 0;
-  const isPlaceholderName = productName.startsWith("[");
-  const displayName = isPlaceholderName ? "Rechargeable table fan with light" : productName;
+  // Only rows with a value are shown: buyers never see a blank or a placeholder.
+  // Publishing already requires runtime per speed and what's in the box.
+  const runtimes = (specs.runtimes ?? []).filter((row) => typeof row.hours === "number");
+  const details = [
+    ["Fan size", specs.size_inch ? `${specs.size_inch} inch` : null],
+    ["Battery", specs.battery_mah ? `${specs.battery_mah.toLocaleString("en-NG")} mAh` : null],
+    ["Light", specs.light],
+    ["Charge time", specs.charge_time],
+    ["In the box", specs.in_the_box?.filter((item) => item.trim()).join(", ") || null],
+    ["Size", specs.dimensions],
+    ["Weight", specs.weight],
+    ["Warranty", specs.warranty],
+  ].filter((row): row is [string, string] => typeof row[1] === "string" && row[1].trim() !== "" && !hasPlaceholderText(row[1]));
+  const description = stripPlaceholderLines(product.description);
+  const displayName = productName;
 
   return (
     <>
@@ -92,17 +102,9 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
           <div id="order" className="scroll-mt-4">
             {/* 2. Title, price, stock */}
             <h1 className="text-3xl font-extrabold leading-tight">
-              {hasFanSpecs || isPlaceholderName ? (
-                <>
-                  <Fact value={isPlaceholderName ? null : productName} need="model name" /> rechargeable table fan with light
-                </>
-              ) : (
-                productName
-              )}
+              {productName}
             </h1>
-            <p className="mt-3 text-4xl font-extrabold">
-              {product.price_kobo ? formatNaira(product.price_kobo) : <Placeholder>price</Placeholder>}
-            </p>
+            {product.price_kobo ? <p className="mt-3 text-4xl font-extrabold">{formatNaira(product.price_kobo)}</p> : null}
             <p className={`mt-2 font-semibold ${inStock ? "text-[#15803D]" : "text-ink"}`}>
               {inStock ? "In stock" : "Out of stock: chat with us on WhatsApp"}
             </p>
@@ -145,15 +147,15 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
           </div>
         </div>
 
-        {product.description.trim() && !hasFanSpecs && (
+        {description && (
           <section className="mt-12 max-w-2xl" aria-labelledby="about">
             <h2 id="about" className="text-2xl font-bold">About this product</h2>
-            <Prose className="mt-4" html={renderMarkdown(product.description, options)} />
+            <Prose className="mt-4" html={renderMarkdown(description, options)} />
           </section>
         )}
 
-        {/* 5. Runtime per speed (table fans with specs) */}
-        {hasFanSpecs && (
+        {/* 5. Runtime per speed (speeds without hours are left out) */}
+        {runtimes.length > 0 && (
         <section className="mt-12" aria-labelledby="runtime">
           <h2 id="runtime" className="text-2xl font-bold">
             How long it runs on one charge
@@ -167,12 +169,10 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
               </tr>
             </thead>
             <tbody className="bg-mist">
-              {(specs.runtimes ?? []).map((row) => (
+              {runtimes.map((row) => (
                 <tr key={row.speed} className="border-t border-white">
                   <th scope="row" className="px-4 py-3 font-semibold">{row.speed}</th>
-                  <td className="px-4 py-3">
-                    <Fact value={row.hours != null ? `${row.hours} hours` : null} need={`NEED FACT: ${row.speed} hours`} />
-                  </td>
+                  <td className="px-4 py-3">{row.hours} hours</td>
                 </tr>
               ))}
             </tbody>
@@ -181,27 +181,17 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
         </section>
         )}
 
-        {/* 6. Charge time, in the box, size */}
-        {hasFanSpecs && (
+        {/* 6. Details: only the rows that have a value */}
+        {details.length > 0 && (
         <section className="mt-12" aria-labelledby="details">
           <h2 id="details" className="text-2xl font-bold">Details</h2>
           <dl className="mt-4 grid max-w-2xl grid-cols-[auto_1fr] gap-x-6 gap-y-3">
-            <dt className="font-semibold">Fan size</dt>
-            <dd><Fact value={specs.size_inch ? `${specs.size_inch} inch` : null} need="NEED FACT: size" /></dd>
-            <dt className="font-semibold">Battery</dt>
-            <dd><Fact value={specs.battery_mah ? `${specs.battery_mah.toLocaleString("en-NG")} mAh` : null} need="NEED FACT: battery" /></dd>
-            <dt className="font-semibold">Light</dt>
-            <dd>{specs.light ?? "Built-in LED light"}</dd>
-            <dt className="font-semibold">Charge time</dt>
-            <dd><Fact value={specs.charge_time} need="NEED FACT: charge time" /></dd>
-            <dt className="font-semibold">In the box</dt>
-            <dd><Fact value={specs.in_the_box?.length ? specs.in_the_box.join(", ") : null} need="NEED FACT: what's in the box" /></dd>
-            <dt className="font-semibold">Size and weight</dt>
-            <dd>
-              <Fact value={specs.dimensions} need="NEED FACT: dimensions" />, <Fact value={specs.weight} need="NEED FACT: weight" />
-            </dd>
-            <dt className="font-semibold">Warranty</dt>
-            <dd><Fact value={specs.warranty} need="NEED FACT: warranty terms, or none" /></dd>
+            {details.map(([label, value]) => (
+              <Fragment key={label}>
+                <dt className="font-semibold">{label}</dt>
+                <dd>{value}</dd>
+              </Fragment>
+            ))}
           </dl>
         </section>
         )}
@@ -242,9 +232,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
       {/* Sticky order bar on mobile */}
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-mist bg-white/95 px-4 py-3 backdrop-blur sm:hidden">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-xl font-extrabold">
-            {product.price_kobo ? formatNaira(product.price_kobo) : <Placeholder>price</Placeholder>}
-          </p>
+          <p className="text-xl font-extrabold">{product.price_kobo ? formatNaira(product.price_kobo) : null}</p>
           {orderable ? (
             <AddToCartButton productId={product.id} className="px-6" />
           ) : (

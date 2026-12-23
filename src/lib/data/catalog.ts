@@ -1,4 +1,5 @@
 import "server-only";
+import { hasPlaceholderText, stripPlaceholderLines } from "@/lib/placeholders";
 import { cacheLife, cacheTag } from "next/cache";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabasePublic } from "@/lib/supabase/public";
@@ -88,7 +89,12 @@ export async function getFaqs(): Promise<Faq[]> {
     .eq("is_published", true)
     .order("sort_order");
   if (error) throw new Error(`faqs: ${error.message}`);
-  return data as Faq[];
+  // A question still waiting on a fact is hidden; partly answered ones lose
+  // only the unanswered lines.
+  return (data as Faq[])
+    .filter((faq) => !hasPlaceholderText(faq.question))
+    .map((faq) => ({ ...faq, answer: stripPlaceholderLines(faq.answer) }))
+    .filter((faq) => faq.answer !== "");
 }
 
 export async function getPage(slug: string): Promise<Page | null> {

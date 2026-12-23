@@ -16,11 +16,15 @@ describe("content", () => {
     expect(fillFeeTokens("{{fee:Festac}}", options)).toBe("[NEED FACT: delivery fee for Festac]");
   });
 
-  it("highlights placeholders but leaves Markdown links alone", () => {
-    const html = renderMarkdown("Runs [NEED FACT: hours] on the [model name]. See [FAQ](https://lumie.example/faq).");
-    expect(html).toContain('<mark class="placeholder">[NEED FACT: hours]</mark>');
-    expect(html).toContain('<mark class="placeholder">[model name]</mark>');
+  it("never shows placeholders to buyers, and leaves Markdown links alone", () => {
+    const html = renderMarkdown("Runs [NEED FACT: hours] on the [model name].\n\nSee [FAQ](https://lumie.example/faq).");
+    expect(html).not.toContain("NEED FACT");
+    expect(html).not.toContain("model name");
     expect(html).toContain('<a href="https://lumie.example/faq" rel="nofollow noopener">FAQ</a>');
+  });
+
+  it("hides a line whose delivery fee is unknown", () => {
+    expect(renderMarkdown("Fee to Nowhere: {{fee:Nowhere}}\n\nWe deliver daily.")).toBe("<p>We deliver daily.</p>\n");
   });
 
   it("strips scripts, event handlers and unsafe links", () => {

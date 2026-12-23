@@ -1,21 +1,11 @@
 import type { ProductSpecs } from "@/lib/data/types";
+import { hasPlaceholderText } from "@/lib/placeholders";
+
+export { hasPlaceholderText };
 
 // What a product still needs before buyers may see it. Mirrors
 // public.product_publish_missing() in supabase/migrations/20261223140000_published.sql
 // (the database enforces it; this gives the admin a clear message first).
-
-export const PLACEHOLDER_PATTERNS: RegExp[] = [
-  /\[[^\]]*\](?!\()/, // [model name], [NEED FACT: …]; Markdown links [text](url) are fine
-  /need fact/i,
-  /to confirm/i,
-  /\bTBC\b/i,
-  /supplier.s figure/i,
-  /to be checked/i,
-];
-
-export function hasPlaceholderText(text: string): boolean {
-  return PLACEHOLDER_PATTERNS.some((pattern) => pattern.test(text));
-}
 
 type Publishable = {
   name: string;

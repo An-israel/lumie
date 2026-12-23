@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { CookieSettingsButton } from "@/components/pixels/pixels";
-import { Fact } from "./fact";
 import { WhatsAppLink } from "./whatsapp-button";
 import { formatNigerianPhone } from "@/lib/phone";
 import { Logo } from "@/components/brand/logo";
@@ -33,25 +32,24 @@ export function SiteFooter({
         <div className="text-sm">
           <p className="font-semibold text-white">Talk to us</p>
           <ul className="mt-2 space-y-1">
-            <li>
-              WhatsApp:{" "}
-              <WhatsAppLink number={whatsappNumber} message="Hi Lumie, I have a question." className="text-breeze">
-                <Fact value={whatsappNumber && formatNigerianPhone(whatsappNumber)} need="my business number" />
-              </WhatsAppLink>
-            </li>
-            <li>
-              Email:{" "}
-              {businessEmail ? (
+            {/* Rows without a value are left out, never shown blank. */}
+            {whatsappNumber && (
+              <li>
+                WhatsApp:{" "}
+                <WhatsAppLink number={whatsappNumber} message="Hi Lumie, I have a question." className="text-breeze">
+                  {formatNigerianPhone(whatsappNumber)}
+                </WhatsAppLink>
+              </li>
+            )}
+            {businessEmail && (
+              <li>
+                Email:{" "}
                 <a href={`mailto:${businessEmail}`} className="text-breeze">
                   {businessEmail}
                 </a>
-              ) : (
-                <Fact value={null} need="TO CONFIRM: business email" />
-              )}
-            </li>
-            <li>
-              Hours: <Fact value={contactHours} need="TO CONFIRM: contact hours" />
-            </li>
+              </li>
+            )}
+            {contactHours && <li>{contactHours}</li>}
           </ul>
         </div>
         <nav aria-label="Policies" className="text-sm">

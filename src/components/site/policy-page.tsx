@@ -12,11 +12,7 @@ export async function PolicyPage({ slug }: { slug: string }) {
 
   return (
     <article className="mx-auto max-w-3xl px-4 py-10">
-      {page.is_draft && (
-        <p role="note" className="mb-6 rounded-lg border-2 border-dashed border-glow bg-glow/20 p-3 font-bold">
-          DRAFT: owner to approve
-        </p>
-      )}
+      {/* Draft status is shown in the admin only, never to buyers. */}
       <h1 className="text-3xl font-extrabold">{page.title}</h1>
       <Prose className="mt-6" html={renderMarkdown(page.body, options)} />
       <WhatsAppButton number={settings.whatsappNumber} message={`Hi Lumie, I have a question about your ${page.title.toLowerCase()} policy.`} />
