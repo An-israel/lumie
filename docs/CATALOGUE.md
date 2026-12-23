@@ -20,6 +20,9 @@ owner's sourcing sheet of 23 Dec 2026, at its "Suggested Lumie price"). It
 holds `catalogue.json` and the product photos. The photos are **not** in this
 repository, which is public.
 
+0. To start from an empty shop: Admin → Products → **Remove all products**
+   (type REMOVE). Products in past orders are kept out of sight, not
+   deleted, so order history stays complete.
 1. Sign in as the owner. Go to Admin → Products → **Import products**.
 2. Choose the zip and set the starting stock for each new product. Leave
    both boxes ticked:

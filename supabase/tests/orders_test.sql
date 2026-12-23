@@ -576,6 +576,39 @@ begin
 end;
 $$;
 
+-- Remove all products: owner only; products in orders are archived (never
+-- deleted, never visible), the rest are deleted; order history is untouched.
+do $$
+declare
+  owner_id uuid := (select id from public.profiles where role = 'owner' and is_active limit 1);
+  staff_id uuid := (select id from public.profiles where role = 'staff' and is_active limit 1);
+  ordered uuid := (select product_id from public.order_items limit 1);
+  lines integer := (select count(*) from public.order_items);
+  r jsonb;
+begin
+  perform pg_temp.assert(ordered is not null, 'test has an ordered product');
+  if staff_id is not null then
+    perform set_config('request.jwt.claim.sub', staff_id::text, true);
+    perform set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+    perform pg_temp.expect_error('select public.remove_all_products()', 'owner_only');
+  end if;
+  insert into public.products (slug, name, type) values ('unordered-test-product', 'Unordered', 'main');
+  perform set_config('request.jwt.claim.sub', owner_id::text, true);
+  perform set_config('request.jwt.claims', '{"aal":"aal2"}', true);
+  r := public.remove_all_products();
+  perform pg_temp.assert((r ->> 'deleted')::int >= 1 and (r ->> 'archived')::int >= 1, 'some deleted, some archived: ' || r::text);
+  perform pg_temp.assert(not exists (select 1 from public.products where slug = 'unordered-test-product'), 'unordered product deleted');
+  perform pg_temp.assert((select archived_at is not null and not is_published and not is_active from public.products where id = ordered), 'ordered product archived and hidden');
+  perform pg_temp.assert(not exists (select 1 from public.products where archived_at is null), 'nothing left in the catalogue');
+  perform pg_temp.assert((select count(*) from public.order_items) = lines, 'order history untouched');
+  set local role anon;
+  perform pg_temp.assert(not exists (select 1 from public.products), 'visitors see no products');
+  reset role;
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform set_config('request.jwt.claims', '', true);
+end;
+$$;
+
 rollback;
 
 select 'ALL DATABASE TESTS PASSED' as result;

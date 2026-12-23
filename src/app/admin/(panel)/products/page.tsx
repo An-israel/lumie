@@ -6,7 +6,7 @@ import { requireStaff } from "@/lib/admin/session";
 import { CATEGORIES } from "@/lib/catalog/categories";
 import { formatNaira, koboToNaira } from "@/lib/money";
 import { supabaseServer } from "@/lib/supabase/server";
-import { createProduct, saveQuickPrice, saveStock, setPublished } from "./actions";
+import { createProduct, removeAllProducts, saveQuickPrice, saveStock, setPublished } from "./actions";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -16,6 +16,7 @@ export default async function ProductsPage() {
   const { data: products } = await supabase
     .from("products")
     .select("id, name, slug, type, category, sort_order, images, photo_rights, is_published, price_kobo, bundle_price_kobo, stock_on_hand, stock_reserved, low_stock_threshold, is_active, version")
+    .is("archived_at", null)
     .order("sort_order")
     .order("name");
   const isOwner = session.role === "owner";
@@ -103,6 +104,18 @@ export default async function ProductsPage() {
               </label>
             </div>
             <p className="text-sm text-muted">New products start hidden. Add details, photos and price, then press Publish.</p>
+          </ActionForm>
+        </Card>
+      )}
+      {isOwner && (
+        <Card title="Remove all products">
+          <p className="text-sm">
+            Clears the shop and this list so you can import a new catalogue. Products that appear in past orders are kept out of
+            sight instead of deleted, so your order history stays complete. This can&apos;t be undone: you would import the
+            products again.
+          </p>
+          <ActionForm action={removeAllProducts} submitLabel="Remove all products" submitClassName={`${smallButton} bg-[#B42318]! text-white!`}>
+            <Field label="Type REMOVE to confirm" name="confirm" required autoComplete="off" />
           </ActionForm>
         </Card>
       )}

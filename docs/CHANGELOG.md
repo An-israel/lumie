@@ -17,6 +17,13 @@ the store launches; until then entries are grouped by build step.
   product that isn't in this file" unpublishes the old catalogue without
   deleting anything. Private sourcing notes go to `product_sources.note`
   (owner and staff only).
+- **Remove all products** (Admin › Products, owner only, type REMOVE to
+  confirm): deletes every product no order refers to; products in past
+  orders are archived (hidden from buyers and the admin list, never
+  orderable) so order history stays complete. Re-importing a product brings
+  it back. Unused photos are removed by the daily media clean-up. Migration
+  `20261223180000_remove_all` (rollback tested in CI).
+- Home: the small line above the headline is gone.
 
 ### Buyer readiness (2026-12-23)
 

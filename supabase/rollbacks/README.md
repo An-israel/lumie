@@ -14,6 +14,7 @@ just applied and is breaking the site.
 | `20261223150000_policies` | `20261223150000_policies.down.sql` (tested in CI). Restores the first publish guard; page text is content and stays (edit in Admin › Content). |
 | `20261223160000_promises` | `20261223160000_promises.down.sql` (tested in CI). Clears contact hours and zone delivery times; page text stays. |
 | `20261223170000_publish_rule` | `20261223170000_publish_rule.down.sql` (tested in CI). Requires runtime per speed and what's in the box again before publishing. |
+| `20261223180000_remove_all` | `20261223180000_remove_all.down.sql` (tested in CI). Drops the button's database function and the archived flag; deleted products are not restored (re-import them). |
 | `20261223120000_catalogue` | `20261223120000_catalogue.down.sql` (tested in CI's database job). Drops the supplier links table and the category, order and photo-permission columns: export products first if they matter. |
 | `20261222180000_hardening` | `20261222180000_hardening.down.sql` (tested in CI's database job) |
 | `20261222170000_pixels` | `20261222170000_pixels.down.sql` (tested in CI's database job) |

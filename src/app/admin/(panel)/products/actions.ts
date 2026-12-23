@@ -158,6 +158,22 @@ export async function setPublished(_state: ActionResult, form: FormData): Promis
   });
 }
 
+/**
+ * Remove every product before a fresh import (owner only; the owner types
+ * REMOVE to confirm). Products no order refers to are deleted; products in
+ * past orders are archived so order history stays intact. See
+ * supabase/migrations/20261223180000_remove_all.sql.
+ */
+export async function removeAllProducts(_state: ActionResult, form: FormData): Promise<ActionResult> {
+  return adminAction("owner", async (_session, ctx) => {
+    if (text(form, "confirm", 20).trim().toUpperCase() !== "REMOVE") throw new AdminInputError("Type REMOVE in the box to confirm.");
+    const supabase = await supabaseServer();
+    const { deleted, archived } = check(await supabase.rpc("remove_all_products")) as { deleted: number; archived: number };
+    ctx.expire("products");
+    return `Done: ${deleted} products removed${archived ? `, ${archived} kept out of sight because they are in past orders` : ""}. The shop is empty until you import.`;
+  });
+}
+
 export async function createProduct(_state: ActionResult, form: FormData): Promise<ActionResult> {
   let id = "";
   const result = await adminAction("owner", async (_session, ctx) => {

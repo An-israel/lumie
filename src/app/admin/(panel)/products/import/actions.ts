@@ -71,7 +71,8 @@ export async function importBatch(payload: unknown): Promise<ImportResult> {
       if (publish) published++;
       let id: string;
       if (found) {
-        const base = publish ? { ...fields, is_published: true } : fields;
+        // A product archived by "Remove all products" comes back on re-import.
+        const base = { ...fields, archived_at: null, is_active: true, ...(publish ? { is_published: true } : {}) };
         const patch = updatePrices ? { ...base, price_kobo: i.price_naira * 100 } : base;
         check(await supabase.from("products").update(patch).eq("id", found.id).select("id"));
         id = found.id as string;
