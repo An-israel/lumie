@@ -15,10 +15,14 @@ or the table-fan details, open the product.
 
 ## Importing the catalogue file
 
-The current catalogue is `Lumie-catalogue-2.zip` (158 products from the
+The current catalogue is `Lumie-catalogue-2-preorder.zip` (158 products from the
 owner's sourcing sheet of 23 Dec 2026, at its "Suggested Lumie price"). It
 holds `catalogue.json` and the product photos. The photos are **not** in this
 repository, which is public.
+
+Each product in the file has a pre-order price (`price_naira`, from your
+sourcing sheet) and a price from launch day (`launch_price_naira`, 22–26%
+higher, ending in 499 or 999). You can change either in Admin › Products.
 
 0. To start from an empty shop: Admin → Products → **Remove all products**
    (type REMOVE). Products in past orders are kept out of sight, not

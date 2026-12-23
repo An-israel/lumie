@@ -7,10 +7,10 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 export const metadata: Metadata = {
   metadataBase: new URL(publicEnv.siteUrl),
   title: {
-    default: "Rechargeable Fan in Lagos | Pay on Delivery | Lumie",
+    default: "Rechargeable Fans, Lamps and Power Banks in Lagos | Lumie",
     template: "%s | Lumie",
   },
-  description: "Rechargeable LED table fans for power cuts in Lagos. Pay on delivery in Lagos.",
+  description: "Rechargeable fans, lamps and power banks for power cuts. Delivery across Lagos.",
   openGraph: { type: "website", siteName: "Lumie", locale: "en_NG" },
   twitter: { card: "summary_large_image" },
 };

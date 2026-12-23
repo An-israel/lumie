@@ -9,9 +9,11 @@ import type { DeliveryOption, Faq, Page, Product, PublicSettings } from "./types
 // revalidateTag for the affected tags (see src/lib/data/tags.ts), so pages
 // stay static and fast but never show a stale price, fee or stock level for
 // long. cacheLife("days") is only a safety net behind on-demand revalidation.
+// While pre-orders are open, entries live for minutes instead, so the switch
+// to launch prices (done by the database at launch) shows up quickly.
 
 const PRODUCT_COLUMNS =
-  "id, slug, name, type, category, sort_order, price_kobo, bundle_price_kobo, specs, description, images, stock_on_hand, stock_reserved";
+  "id, slug, name, type, category, sort_order, price_kobo, bundle_price_kobo, launch_price_kobo, specs, description, images, stock_on_hand, stock_reserved";
 
 type ProductRow = Omit<Product, "available"> & { stock_on_hand: number; stock_reserved: number };
 
@@ -22,7 +24,6 @@ function toProduct(row: ProductRow): Product {
 
 export async function getActiveProducts(): Promise<Product[]> {
   "use cache";
-  cacheLife("days");
   cacheTag("products");
   const { data, error } = await supabasePublic()
     .from("products")
@@ -32,12 +33,14 @@ export async function getActiveProducts(): Promise<Product[]> {
     .order("sort_order")
     .order("name");
   if (error) throw new Error(`products: ${error.message}`);
-  return (data as ProductRow[]).map(toProduct);
+  const rows = data as ProductRow[];
+  if (rows.some((row) => row.launch_price_kobo)) cacheLife("minutes");
+  else cacheLife("days");
+  return rows.map(toProduct);
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
   "use cache";
-  cacheLife("days");
   cacheTag("products", `product:${slug}`);
   const { data, error } = await supabasePublic()
     .from("products")
@@ -47,6 +50,8 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     .eq("is_published", true)
     .maybeSingle();
   if (error) throw new Error(`product ${slug}: ${error.message}`);
+  if ((data as ProductRow | null)?.launch_price_kobo) cacheLife("minutes");
+  else cacheLife("days");
   return data ? toProduct(data as ProductRow) : null;
 }
 
@@ -115,7 +120,6 @@ export async function getPage(slug: string): Promise<Page | null> {
 // here on the server with the service role and only these fields leave it.
 export async function getPublicSettings(): Promise<PublicSettings> {
   "use cache";
-  cacheLife("days");
   cacheTag("settings");
   const { data, error } = await supabaseAdmin()
     .from("settings")
@@ -136,8 +140,12 @@ export async function getPublicSettings(): Promise<PublicSettings> {
       "meta_pixel_id",
       "tiktok_pixel_id",
       "cod_purchase_event",
+      "launch_at",
     ]);
   if (error) throw new Error(`settings: ${error.message}`);
+  const launchAt = (data ?? []).find((row) => row.key === "launch_at")?.value;
+  if (typeof launchAt === "string" && launchAt) cacheLife("minutes");
+  else cacheLife("days");
   const map = new Map((data ?? []).map((row) => [row.key as string, row.value as unknown]));
   const text = (key: string) => {
     const value = map.get(key);
@@ -159,5 +167,6 @@ export async function getPublicSettings(): Promise<PublicSettings> {
     metaPixelId: text("meta_pixel_id"),
     tiktokPixelId: text("tiktok_pixel_id"),
     codPurchaseEvent: ((v) => (v === "created" || v === "delivered" ? v : null))(text("cod_purchase_event")),
+    launchAt: text("launch_at"),
   };
 }

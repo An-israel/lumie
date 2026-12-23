@@ -19,7 +19,7 @@ function groupByZone(options: DeliveryOption[]): Group[] {
 }
 
 /** "Delivery to your area": pick an area, see the fee, time and payment options. */
-export function DeliveryChecker({ options }: { options: DeliveryOption[] }) {
+export function DeliveryChecker({ options, launchLabel = null }: { options: DeliveryOption[]; launchLabel?: string | null }) {
   const id = useId();
   const [areaId, setAreaId] = useState("");
   const selected = options.find((option) => option.area_id === areaId);
@@ -53,17 +53,20 @@ export function DeliveryChecker({ options }: { options: DeliveryOption[] }) {
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <dt className="text-muted">Delivery fee</dt>
             <dd className="font-bold">{formatNaira(selected.fee_kobo)}</dd>
-            {selected.delivery_time_text && (
+            {(launchLabel || selected.delivery_time_text) && (
               <>
                 <dt className="text-muted">Delivery time</dt>
-                <dd>{selected.delivery_time_text}</dd>
+                <dd>{launchLabel ? `From ${launchLabel} (pre-order)` : selected.delivery_time_text}</dd>
               </>
             )}
             <dt className="text-muted">Payment</dt>
-            <dd>{selected.cod_allowed ? "Pay on delivery or pay now" : "Pay now only (Paystack)"}</dd>
+            <dd>{launchLabel ? "Pay online now (pre-order)" : selected.cod_allowed ? "Pay on delivery or pay now" : "Pay now only (Paystack)"}</dd>
           </dl>
         )}
-        {areaId === UNLISTED && (
+        {areaId === UNLISTED && launchLabel && (
+          <p>Chat with us on WhatsApp and we&apos;ll tell you the delivery fee for your area.</p>
+        )}
+        {areaId === UNLISTED && !launchLabel && (
           <p>
             You can still order with <strong>pay on delivery</strong>. We&apos;ll confirm your delivery fee on WhatsApp
             before we send anything. No fee is charged until you agree it.

@@ -24,6 +24,8 @@ export type Product = {
   sort_order: number;
   price_kobo: number | null;
   bundle_price_kobo: number | null;
+  /** Price from launch day, shown crossed out during the pre-order. */
+  launch_price_kobo: number | null;
   specs: ProductSpecs;
   description: string;
   images: string[];
@@ -65,4 +67,6 @@ export type PublicSettings = {
   tiktokPixelId: string | null;
   /** When a pay-on-delivery order counts as a Purchase for ads; null = not chosen. */
   codPurchaseEvent: "created" | "delivered" | null;
+  /** Launch moment (ISO); set only while pre-orders are open. */
+  launchAt: string | null;
 };

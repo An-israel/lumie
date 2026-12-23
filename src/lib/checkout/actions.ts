@@ -32,7 +32,7 @@ async function deliveryOption(areaId: string): Promise<DeliveryOption | null> {
 }
 
 export type QuoteResult =
-  | { ok: true; quote: Quote; cart: PricedCart; paystackEnabled: boolean; paystackTestMode: boolean }
+  | { ok: true; quote: Quote; cart: PricedCart; paystackEnabled: boolean; paystackTestMode: boolean; launchLabel: string | null }
   | { ok: false; error: string };
 
 /** Live order summary for the checkout page, calculated on the server. */
@@ -51,7 +51,7 @@ export async function getCheckoutQuote(input: unknown): Promise<QuoteResult> {
   ]);
   if (!cart) return { ok: false, error: "We couldn't load your order summary. Please try again." };
   const quote = buildQuote(cart, areaId === UNLISTED_AREA ? "unlisted" : area, flags);
-  return { ok: true, quote, cart, paystackEnabled: flags.paystackEnabled, paystackTestMode: isPaystackTestMode() };
+  return { ok: true, quote, cart, paystackEnabled: flags.paystackEnabled, paystackTestMode: isPaystackTestMode(), launchLabel: flags.launchLabel };
 }
 
 export type PlaceOrderResult =
@@ -80,6 +80,9 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   if (!cart) return { ok: false, error: "We couldn't place your order just now. Please try again." };
   if (!cart.canCheckout) {
     return { ok: false, cartChanged: true, error: "Your cart has changed (price or stock). Please review it before ordering." };
+  }
+  if (flags.launchLabel && data.paymentMethod === "cod") {
+    return { ok: false, fieldErrors: { paymentMethod: "Pre-orders are paid online." }, error: "Please choose pay now online." };
   }
   if (data.paymentMethod === "paystack" && !flags.paystackEnabled) {
     return { ok: false, fieldErrors: { paymentMethod: "Online payment isn't available yet. Please choose pay on delivery." }, error: "Please choose pay on delivery." };

@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PreorderPrice } from "@/components/shop/product-card";
+import { launchDateLabel } from "@/lib/preorder";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Fragment, Suspense } from "react";
@@ -31,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/fan/[slug]">): Pr
   const summary = stripPlaceholderLines(product.description).split("\n")[0]?.replace(/[*_#]/g, "").trim();
   return {
     title: { absolute: `${named}${price} | Lumie` },
-    description: `${summary || "Rechargeable, for power cuts."} Pay on delivery in Lagos.`.slice(0, 160),
+    description: `${summary || "Rechargeable, for power cuts."} Delivery across Lagos.`.slice(0, 160),
     alternates: { canonical: `/fan/${product.slug}` },
     // A page-level openGraph hides the site's default share image, so point
     // at it explicitly until there is a product photo.
@@ -58,6 +60,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
   const orderable = inStock && product.price_kobo !== null;
   const productName = product.name;
   const productFaqs = faqs.filter((faq) => faq.show_on_product).slice(0, 3);
+  const launchLabel = launchDateLabel(settings.launchAt);
   const lagosFees = options.filter((option) => option.state === "Lagos").map((option) => option.fee_kobo);
   const lowestLagosFee = lagosFees.length ? Math.min(...lagosFees) : null;
   const category = categoryBySlug(product.category);
@@ -104,18 +107,18 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
             <h1 className="text-3xl font-extrabold leading-tight">
               {productName}
             </h1>
-            {product.price_kobo ? <p className="mt-3 text-4xl font-extrabold">{formatNaira(product.price_kobo)}</p> : null}
+            {product.price_kobo ? <PreorderPrice product={product} launchLabel={launchLabel} size="page" /> : null}
             <p className={`mt-2 font-semibold ${inStock ? "text-[#15803D]" : "text-ink"}`}>
               {inStock ? "In stock" : "Out of stock: chat with us on WhatsApp"}
             </p>
 
-            {/* 3. Pay on delivery badge and delivery checker */}
+            {/* 3. Pay on delivery (or pre-order) badge and delivery checker */}
             <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-night px-4 py-2 text-sm font-semibold text-white">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-glow" />
-              Pay on delivery (Lagos)
+              {launchLabel ? `Pre-order: pay online now, delivery from ${launchLabel}` : "Pay on delivery (Lagos)"}
             </p>
             <div className="mt-4">
-              <DeliveryChecker options={options} />
+              <DeliveryChecker options={options} launchLabel={launchLabel} />
             </div>
 
             <TrackOnView
@@ -126,7 +129,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
             {/* 4. Order now and WhatsApp */}
             <div className="mt-6 flex flex-col gap-3">
               {orderable ? (
-                <AddToCartButton productId={product.id} className="w-full" />
+                <AddToCartButton productId={product.id} className="w-full">{launchLabel ? "Pre-order now" : "Order now"}</AddToCartButton>
               ) : (
                 <WhatsAppLink
                   number={settings.whatsappNumber}
@@ -203,7 +206,11 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
             {lowestLagosFee !== null && (
               <li>Delivery across Lagos from {formatNaira(lowestLagosFee)}, depending on your area.</li>
             )}
-            <li>Pay on delivery in Lagos: cash or transfer to the rider.</li>
+            {launchLabel ? (
+              <li>Pre-order: pay online now. We deliver from {launchLabel}. Pay on delivery starts on {launchLabel}.</li>
+            ) : (
+              <li>Pay on delivery in Lagos: cash or transfer to the rider.</li>
+            )}
             <li>We confirm every order on WhatsApp before dispatch.</li>
           </ul>
           <p className="mt-4">
@@ -233,10 +240,10 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
         <div className="flex items-center justify-between gap-3">
           <p className="text-xl font-extrabold">{product.price_kobo ? formatNaira(product.price_kobo) : null}</p>
           {orderable ? (
-            <AddToCartButton productId={product.id} className="px-6" />
+            <AddToCartButton productId={product.id} className="px-6">{launchLabel ? "Pre-order" : "Order now"}</AddToCartButton>
           ) : (
             <a href="#order" className="inline-flex min-h-tap items-center rounded-full bg-action px-6 font-bold text-action-ink no-underline">
-              {inStock ? "Order now" : "Out of stock"}
+              {inStock ? (launchLabel ? "Pre-order" : "Order now") : "Out of stock"}
             </a>
           )}
         </div>

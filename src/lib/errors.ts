@@ -7,6 +7,7 @@ const MESSAGES: Record<string, string> = {
   area_ambiguous: "Please choose either an area from the list or \"My area isn't listed\".",
   area_unavailable: "We don't deliver to that area yet. Chat with us on WhatsApp.",
   zone_fee_unavailable: "Delivery to that area isn't available yet. Chat with us on WhatsApp.",
+  preorder_pay_online: "Until launch day, orders are pre-orders paid online. For an area not on our list, chat with us on WhatsApp.",
   cod_not_allowed: "Pay on delivery is only available in Lagos. Please pay now with Paystack.",
   unlisted_area_cod_only: "For areas not on our list, please choose pay on delivery.",
   email_required: "Please add your email address to pay with Paystack.",

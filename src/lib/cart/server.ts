@@ -1,6 +1,7 @@
 import "server-only";
 import { logger } from "@/lib/logger";
 import { paystackConfigured } from "@/lib/paystack/client";
+import { launchDateLabel } from "@/lib/preorder";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { priceCart, type CartLine, type PricedCart, type PricingProduct } from "./pricing";
 
@@ -35,12 +36,22 @@ export async function repriceCart(lines: CartLine[]): Promise<PricedCart | null>
   return priceCart(lines, pricing, { bundleEnabled: Boolean(flag.data?.enabled) });
 }
 
-/** Feature flags the storefront needs (read live). Online payment also needs Paystack keys. */
-export async function storefrontFlags(): Promise<{ codEnabled: boolean; paystackEnabled: boolean }> {
-  const { data } = await supabaseAdmin()
-    .from("feature_flags")
-    .select("key, enabled")
-    .in("key", ["cod_enabled", "paystack_enabled"]);
+/**
+ * Feature flags the storefront needs (read live). Online payment also needs
+ * Paystack keys. Until the launch date every order is a pre-order paid online,
+ * so pay on delivery is off (the database enforces this too).
+ */
+export async function storefrontFlags(): Promise<{ codEnabled: boolean; paystackEnabled: boolean; launchLabel: string | null }> {
+  const [{ data }, launch] = await Promise.all([
+    supabaseAdmin().from("feature_flags").select("key, enabled").in("key", ["cod_enabled", "paystack_enabled"]),
+    supabaseAdmin().from("settings").select("value").eq("key", "launch_at").maybeSingle(),
+  ]);
   const map = new Map((data ?? []).map((row) => [row.key, row.enabled]));
-  return { codEnabled: Boolean(map.get("cod_enabled")), paystackEnabled: Boolean(map.get("paystack_enabled")) && paystackConfigured() };
+  const launchAt = typeof launch.data?.value === "string" ? launch.data.value : null;
+  const preorder = launchAt !== null && new Date(launchAt).getTime() > Date.now();
+  return {
+    codEnabled: Boolean(map.get("cod_enabled")) && !preorder,
+    paystackEnabled: Boolean(map.get("paystack_enabled")) && paystackConfigured(),
+    launchLabel: preorder ? launchDateLabel(launchAt) : null,
+  };
 }

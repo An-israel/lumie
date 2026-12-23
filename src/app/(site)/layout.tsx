@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site/footer";
 import { SiteHeader } from "@/components/site/header";
 import { JsonLd } from "@/components/site/json-ld";
 import { getPublicSettings } from "@/lib/data/catalog";
+import { launchDateLabel } from "@/lib/preorder";
 import { publicEnv } from "@/lib/env.public";
 
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
@@ -15,7 +16,7 @@ export default async function SiteLayout({ children }: LayoutProps<"/">) {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-white focus:p-2">
         Skip to content
       </a>
-      <SiteHeader announcement={settings.announcement} />
+      <SiteHeader announcement={settings.announcement} launchLabel={launchDateLabel(settings.launchAt)} />
       <main id="main">{children}</main>
       <CartDrawer />
       {/* Reads the URL (route changes), so it streams in after the static shell. */}

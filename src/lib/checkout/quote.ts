@@ -19,7 +19,7 @@ export type Quote = {
 export function buildQuote(
   cart: PricedCart,
   area: DeliveryOption | "unlisted" | null,
-  flags: { codEnabled: boolean },
+  flags: { codEnabled: boolean; launchLabel?: string | null },
 ): Quote {
   const subtotal = cart.subtotalKobo;
   if (area === "unlisted") {
@@ -38,7 +38,7 @@ export function buildQuote(
     subtotalKobo: subtotal,
     deliveryFeeKobo: area.fee_kobo,
     totalKobo: subtotal + area.fee_kobo,
-    deliveryTimeText: area.delivery_time_text,
+    deliveryTimeText: flags.launchLabel ? `from ${flags.launchLabel} (pre-order)` : area.delivery_time_text,
     areaLabel: `${area.area_name} (${area.zone_name})`,
     // Pay on delivery only for Lagos zones; the database enforces this too.
     codAllowed: flags.codEnabled && area.cod_allowed && area.state === "Lagos",

@@ -10,6 +10,7 @@ import { getDeliveryOptions, getPublicSettings, getShopProducts } from "@/lib/da
 import Image from "next/image";
 import type { DeliveryOption } from "@/lib/data/types";
 import { formatNaira } from "@/lib/money";
+import { launchDateLabel } from "@/lib/preorder";
 import { whatsappLink } from "@/lib/whatsapp";
 
 function ArrowCircle({ className, diagonal = false }: { className: string; diagonal?: boolean }) {
@@ -23,9 +24,8 @@ function ArrowCircle({ className, diagonal = false }: { className: string; diago
 }
 
 export const metadata: Metadata = {
-  title: { absolute: "Rechargeable Fan in Lagos | Pay on Delivery | Lumie" },
-  description:
-    "Rechargeable LED table fan with a built-in light for power cuts. Delivery across Lagos, pay when it arrives.",
+  title: { absolute: "Rechargeable Fans, Lamps and Power Banks in Lagos | Lumie" },
+  description: "Rechargeable fans, lamps and power banks for power cuts. Delivery across Lagos.",
   alternates: { canonical: "/" },
 };
 
@@ -47,8 +47,7 @@ export default async function HomePage() {
   const tiles = CATEGORIES.map((c) => ({ ...c, items: products.filter((p) => p.category === c.slug) })).filter((c) => c.items.length);
   const picks = tiles.flatMap((c) => c.items.slice(0, tiles.length > 1 ? 2 : 8)).slice(0, 8);
   const zones = zoneSummary(options);
-  const minFee = zones.length ? Math.min(...zones.map((z) => z.fee)) : null;
-  const codAnywhere = zones.some((z) => z.cod);
+  const launchLabel = launchDateLabel(settings.launchAt);
   const whatsappHref = whatsappLink(settings.whatsappNumber, "Hi Lumie, I'd like to order a rechargeable fan.");
   const heroAlt = "The Lumie rechargeable fan";
   const hasVideo = Boolean(settings.heroVideoMp4 || settings.heroVideoWebm);
@@ -95,15 +94,14 @@ export default async function HomePage() {
               <span className="block text-glow sm:inline">{settings.heroHeadlineAccent ?? "Breeze on."}</span>
             </h1>
             <p className="mx-auto mt-5 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">
-              {settings.heroSubline ??
-                "The rechargeable table fan with a built-in LED light. Order in a minute, we confirm on WhatsApp, and you pay when it arrives."}
+              {settings.heroSubline ?? "Rechargeable fans, lamps and power banks for every power cut in Lagos."}
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3">
               <Link
                 href="/shop"
                 className="inline-flex min-h-14 items-center gap-3 rounded-full bg-glow py-2 pl-6 pr-2 text-lg font-bold text-night no-underline shadow-sm hover:brightness-95"
               >
-                <span>Shop now{fromPrice ? ` · from ${formatNaira(fromPrice)}` : ""}</span>
+                <span>{launchLabel ? "Pre-order now" : "Shop now"}{fromPrice ? ` · from ${formatNaira(fromPrice)}` : ""}</span>
                 <ArrowCircle className="bg-night text-glow" />
               </Link>
               {whatsappHref && (
@@ -118,7 +116,13 @@ export default async function HomePage() {
                 </a>
               )}
             </div>
-            {settings.homeDeliveryLine && <p className="mt-4 text-sm text-white/90">{settings.homeDeliveryLine}</p>}
+            {launchLabel ? (
+              <p className="mt-4 text-sm font-semibold text-white">
+                Pre-order now: pay online today, delivery across Lagos from {launchLabel}.
+              </p>
+            ) : (
+              settings.homeDeliveryLine && <p className="mt-4 text-sm text-white/90">{settings.homeDeliveryLine}</p>
+            )}
           </div>
 
           <div className="relative mx-auto mt-8 h-[21rem] max-w-6xl overflow-hidden rounded-t-[1.5rem] bg-night sm:mt-10 sm:h-[26rem] sm:rounded-t-[1.75rem]">
@@ -127,22 +131,6 @@ export default async function HomePage() {
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,102,255,0.35)_0%,transparent_30%,rgba(10,22,40,0.25)_100%)]"
             />
-            {minFee != null && (
-              <div className="absolute left-3 top-3 rounded-2xl bg-white px-4 py-3 text-left text-night shadow-lg sm:left-7 sm:top-7 sm:px-5 sm:py-4">
-                <p className="text-sm sm:text-base">Lagos delivery from</p>
-                <p className="text-2xl font-extrabold tracking-tight text-action sm:text-3xl">{formatNaira(minFee)}</p>
-              </div>
-            )}
-            <div className="absolute bottom-7 left-7 hidden rounded-2xl bg-night/85 px-5 py-4 text-left shadow-lg backdrop-blur-sm sm:block">
-              <p className="text-xl font-extrabold tracking-tight text-breeze">Confirmed on WhatsApp</p>
-              <p>before we send it</p>
-            </div>
-            {codAnywhere && (
-              <div className="absolute bottom-3 left-3 rounded-2xl bg-glow px-4 py-3 text-left text-night shadow-lg sm:bottom-7 sm:left-auto sm:right-7 sm:px-5 sm:py-4">
-                <p className="text-lg font-extrabold tracking-tight sm:text-2xl">Pay on delivery</p>
-                <p className="text-sm sm:text-base">Cash or transfer to the rider</p>
-              </div>
-            )}
           </div>
         </div>
       </section>
@@ -195,9 +183,13 @@ export default async function HomePage() {
       <section className="bg-mist" aria-labelledby="delivery">
         <div className="mx-auto max-w-5xl px-4 py-12">
           <h2 id="delivery" className="text-2xl font-bold">
-            Delivery across Lagos. Pay when it arrives.
+            {launchLabel ? `Delivery across Lagos from ${launchLabel}.` : "Delivery across Lagos. Pay when it arrives."}
           </h2>
-          <p className="mt-2 text-muted">Pay the rider in cash or by transfer. Lagos only.</p>
+          <p className="mt-2 text-muted">
+            {launchLabel
+              ? `Pre-orders are paid online. Your delivery fee is added at checkout, based on your area. Pay on delivery starts on ${launchLabel}.`
+              : "Your delivery fee is added at checkout, based on your area. Pay the rider in cash or by transfer. Lagos only."}
+          </p>
           <ul className="mt-6 divide-y divide-muted/20 rounded-2xl bg-white">
             {zones.map((zone) => (
               <li key={zone.name} className="flex items-center justify-between gap-4 px-5 py-3">
@@ -207,8 +199,10 @@ export default async function HomePage() {
             ))}
           </ul>
           <p className="mt-4 text-sm text-muted">
-            Area not listed? Order with pay on delivery and we&apos;ll confirm the fee on WhatsApp first. Ogun and Ibadan:
-            prepaid only. <Link href="/delivery">Delivery details</Link>
+            {launchLabel
+              ? "Area not listed? Chat with us on WhatsApp and we'll tell you the fee. "
+              : "Area not listed? Order with pay on delivery and we'll confirm the fee on WhatsApp first. "}
+            <Link href="/delivery">Delivery details</Link>
           </p>
         </div>
       </section>
@@ -219,11 +213,18 @@ export default async function HomePage() {
           How ordering works
         </h2>
         <ol className="mt-6 grid gap-4 sm:grid-cols-3">
-          {[
-            ["Order", "Choose your area and place your order in a minute. No account needed."],
-            ["We confirm on WhatsApp", "We message you to confirm your order before we send it."],
-            ["Pay on delivery", "Pay the rider when your fan arrives (Lagos), or pay online now."],
-          ].map(([title, text], index) => (
+          {(launchLabel
+            ? [
+                ["Pre-order", "Choose your area and pay online with Paystack. No account needed."],
+                ["We confirm on WhatsApp", "We message you to confirm your pre-order."],
+                [`Delivery from ${launchLabel}`, "We start delivering across Lagos on launch day."],
+              ]
+            : [
+                ["Order", "Choose your area and place your order in a minute. No account needed."],
+                ["We confirm on WhatsApp", "We message you to confirm your order before we send it."],
+                ["Pay on delivery", "Pay the rider when your fan arrives (Lagos), or pay online now."],
+              ]
+          ).map(([title, text], index) => (
             <li key={title} className="rounded-2xl border border-mist p-5">
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-night font-bold text-glow">
                 {index + 1}

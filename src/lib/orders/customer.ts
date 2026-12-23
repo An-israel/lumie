@@ -1,4 +1,5 @@
 import "server-only";
+import { deliveryFromLabel } from "@/lib/preorder";
 import { z } from "zod";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import type { OrderStatus } from "./status";
@@ -33,7 +34,7 @@ export async function getOrderForCustomer(number: string, key: string | undefine
   const { data } = await supabaseAdmin()
     .from("orders")
     .select(
-      "number, status, payment_method, payment_status, customer_name, area_unlisted_text, subtotal_kobo, delivery_fee_kobo, total_kobo, created_at, expires_at, " +
+      "number, status, delivery_from, payment_method, payment_status, customer_name, area_unlisted_text, subtotal_kobo, delivery_fee_kobo, total_kobo, created_at, expires_at, " +
         "order_items(product_id, name_snapshot, quantity, unit_price_kobo), payments(status), delivery_areas(name, delivery_zones(name, delivery_time_text))",
     )
     .eq("number", number)
@@ -48,6 +49,7 @@ export async function getOrderForCustomer(number: string, key: string | undefine
     order_items: { product_id: string; name_snapshot: string; quantity: number; unit_price_kobo: number }[];
     payments: { status: string }[] | null;
     delivery_areas: { name: string; delivery_zones: { name: string; delivery_time_text: string | null } | null } | null;
+    delivery_from: string | null;
   };
   return {
     number: row.number,
@@ -57,7 +59,9 @@ export async function getOrderForCustomer(number: string, key: string | undefine
     customerName: row.customer_name,
     areaName: row.delivery_areas?.name ?? null,
     zoneName: row.delivery_areas?.delivery_zones?.name ?? null,
-    deliveryTimeText: row.delivery_areas?.delivery_zones?.delivery_time_text ?? null,
+    deliveryTimeText: row.delivery_from
+      ? `from ${deliveryFromLabel(row.delivery_from)} (pre-order)`
+      : (row.delivery_areas?.delivery_zones?.delivery_time_text ?? null),
     areaUnlisted: row.area_unlisted_text,
     subtotalKobo: row.subtotal_kobo,
     deliveryFeeKobo: row.delivery_fee_kobo,

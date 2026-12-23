@@ -6,7 +6,7 @@ import { Card, dangerButton, Field, inputClass, OwnerOnly, PageTitle, smallButto
 import { requireOwnerPage } from "@/lib/admin/session";
 import { readSettings, settingText } from "@/lib/admin/settings";
 import { supabaseServer } from "@/lib/supabase/server";
-import { deleteFaq, saveFaq, saveHome, savePage } from "./actions";
+import { deleteFaq, saveFaq, saveHome, saveLaunch, savePage } from "./actions";
 
 export const metadata: Metadata = { title: "Content" };
 
@@ -35,13 +35,29 @@ export default async function ContentPage() {
   if (!(await requireOwnerPage())) return <OwnerOnly />;
   const supabase = await supabaseServer();
   const [settings, { data: pages }, { data: faqs }] = await Promise.all([
-    readSettings(["announcement", "home_delivery_line", "hero_video_mp4", "hero_video_webm", "hero_poster", "hero_headline", "hero_headline_accent", "hero_subline", "hero_slides"]),
+    readSettings(["announcement", "home_delivery_line", "hero_video_mp4", "hero_video_webm", "hero_poster", "hero_headline", "hero_headline_accent", "hero_subline", "hero_slides", "launch_at"]),
     supabase.from("pages").select("*").order("slug"),
     supabase.from("faqs").select("*").order("sort_order"),
   ]);
   return (
     <div className="space-y-4">
       <PageTitle>Content</PageTitle>
+
+      <Card title="Launch date and pre-orders">
+        <ActionForm
+          action={saveLaunch}
+          submitLabel="Save launch date"
+          confirm="Change the launch date? On that date (midnight, Lagos time) each product's launch price becomes its price and pay on delivery comes back."
+        >
+          <Field
+            label="Launch date"
+            name="launch_date"
+            type="date"
+            defaultValue={typeof settings.launch_at === "string" ? settings.launch_at.slice(0, 10) : ""}
+            hint="Until this date every order is a pre-order: paid online, delivered from this date. Blank = no pre-order (prices stay as they are)."
+          />
+        </ActionForm>
+      </Card>
 
       <Card title="Home page">
         <ActionForm action={saveHome} submitLabel="Save home page">

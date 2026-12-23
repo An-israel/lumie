@@ -1,4 +1,5 @@
 import "server-only";
+import { deliveryFromLabel } from "@/lib/preorder";
 import type { Brand, EmailOrder } from "@/emails/types";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { publicEnv } from "@/lib/env.public";
@@ -42,13 +43,14 @@ type OrderRow = {
   rider_name: string | null; rider_phone: string | null; cancel_reason: string | null; access_token: string;
   order_items: { product_id: string; name_snapshot: string; quantity: number; unit_price_kobo: number }[];
   delivery_areas: { name: string; delivery_zones: { name: string; delivery_time_text: string | null } | null } | null;
+  delivery_from: string | null;
 };
 
 export async function loadEmailOrder(orderId: string): Promise<EmailOrder | null> {
   const { data } = await supabaseAdmin()
     .from("orders")
     .select(
-      "id, number, customer_name, phone, whatsapp, email, address, landmark, note, area_unlisted_text, subtotal_kobo, delivery_fee_kobo, total_kobo, " +
+      "id, number, delivery_from, customer_name, phone, whatsapp, email, address, landmark, note, area_unlisted_text, subtotal_kobo, delivery_fee_kobo, total_kobo, " +
         "payment_method, payment_status, status, rider_name, rider_phone, cancel_reason, access_token, " +
         "order_items(product_id, name_snapshot, quantity, unit_price_kobo), delivery_areas(name, delivery_zones(name, delivery_time_text))",
     )
@@ -70,7 +72,7 @@ export async function loadEmailOrder(orderId: string): Promise<EmailOrder | null
     totalKobo: row.total_kobo,
     areaLabel: row.delivery_areas ? `${row.delivery_areas.name}${zone ? ` (${zone.name})` : ""}` : (row.area_unlisted_text ?? ""),
     zoneName: zone?.name ?? null,
-    deliveryTimeText: zone?.delivery_time_text ?? null,
+    deliveryTimeText: row.delivery_from ? `from ${deliveryFromLabel(row.delivery_from)} (pre-order)` : (zone?.delivery_time_text ?? null),
     address: row.address,
     landmark: row.landmark,
     note: row.note,

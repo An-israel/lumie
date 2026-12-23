@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PreorderNotice } from "@/components/site/preorder-notice";
 import Link from "next/link";
 import { CategoryNav } from "@/components/shop/category-nav";
 import { ProductGrid } from "@/components/shop/product-card";
@@ -7,7 +8,7 @@ import { getShopProducts } from "@/lib/data/catalog";
 
 export const metadata: Metadata = {
   title: "Shop rechargeable fans, lamps and power banks",
-  description: "Rechargeable table, handheld, standing and solar fans, lamps and power banks. Delivery across Lagos, pay when it arrives.",
+  description: "Rechargeable table, handheld, standing and solar fans, lamps and power banks. Delivery across Lagos.",
   alternates: { canonical: "/shop" },
 };
 
@@ -16,7 +17,8 @@ export default async function ShopPage() {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:py-12">
       <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Shop</h1>
-      <p className="mt-2 text-muted">Pay on delivery in Lagos. We confirm every order on WhatsApp.</p>
+      <p className="mt-2 text-muted">Delivery across Lagos. We confirm every order on WhatsApp.</p>
+      <PreorderNotice className="mt-4" />
       <div className="mt-6">
         <CategoryNav />
       </div>

@@ -13,8 +13,8 @@ export async function generateMetadata({ params }: PageProps<"/shop/[category]">
   const category = categoryBySlug((await params).category);
   if (!category) return {};
   return {
-    title: `${category.name}: rechargeable, pay on delivery in Lagos`,
-    description: `${category.blurb} Delivery across Lagos, pay when it arrives.`,
+    title: `${category.name}: rechargeable, delivered across Lagos`,
+    description: `${category.blurb} Delivery across Lagos.`,
     alternates: { canonical: `/shop/${category.slug}` },
   };
 }

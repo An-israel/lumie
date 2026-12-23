@@ -121,8 +121,12 @@ export async function savePrices(_state: ActionResult, form: FormData): Promise<
   return adminAction("owner", async (_session, ctx) => {
     const price = nairaField(form, "price", { required: false });
     const bundle = nairaField(form, "bundle_price", { required: false });
-    if (price === 0 || bundle === 0) throw new AdminInputError("Prices must be more than ₦0. Leave blank if not set yet.");
-    await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), { price_kobo: price, bundle_price_kobo: bundle });
+    const launch = nairaField(form, "launch_price", { required: false });
+    if (price === 0 || bundle === 0 || launch === 0) throw new AdminInputError("Prices must be more than ₦0. Leave blank if not set yet.");
+    if (launch != null && price != null && launch <= price) {
+      throw new AdminInputError("The price from launch day must be higher than the pre-order price, or blank.");
+    }
+    await updateProduct(ctx, text(form, "id"), intField(form, "version", { min: 1 }), { price_kobo: price, bundle_price_kobo: bundle, launch_price_kobo: launch });
     return "Prices saved.";
   });
 }

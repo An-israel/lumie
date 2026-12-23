@@ -56,8 +56,8 @@ jobs:
       - name: Rollback scripts reverse cleanly, and the migrations re-apply
         run: |
           DB=postgresql://postgres:postgres@127.0.0.1:54322/postgres
-          for f in 20261223180000_remove_all 20261223170000_publish_rule 20261223160000_promises 20261223150000_policies 20261223140000_published 20261223130000_api_grants 20261223120000_catalogue 20261223110000_hero 20261223100000_launch 20261222180000_hardening 20261222170000_pixels; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/rollbacks/$f.down.sql; done
-          for f in 20261222170000_pixels 20261222180000_hardening 20261223100000_launch 20261223110000_hero 20261223120000_catalogue 20261223130000_api_grants 20261223140000_published 20261223150000_policies 20261223160000_promises 20261223170000_publish_rule 20261223180000_remove_all; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/migrations/$f.sql; done
+          for f in 20261223190000_preorder 20261223180000_remove_all 20261223170000_publish_rule 20261223160000_promises 20261223150000_policies 20261223140000_published 20261223130000_api_grants 20261223120000_catalogue 20261223110000_hero 20261223100000_launch 20261222180000_hardening 20261222170000_pixels; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/rollbacks/$f.down.sql; done
+          for f in 20261222170000_pixels 20261222180000_hardening 20261223100000_launch 20261223110000_hero 20261223120000_catalogue 20261223130000_api_grants 20261223140000_published 20261223150000_policies 20261223160000_promises 20261223170000_publish_rule 20261223180000_remove_all 20261223190000_preorder; do psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/migrations/$f.sql; done
           npm run test:db
 
       - name: Point the app at local Supabase

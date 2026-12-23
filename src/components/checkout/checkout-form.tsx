@@ -358,10 +358,18 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
 
       <fieldset className="space-y-3">
         <legend className="text-xl font-bold">4. Payment</legend>
+        {quote?.ok && quote.launchLabel && (
+          <p className="rounded-xl bg-night p-4 text-white">
+            <strong className="text-glow">This is a pre-order.</strong> You pay online now, and we deliver from{" "}
+            {quote.launchLabel}. Pay on delivery starts on {quote.launchLabel}.
+          </p>
+        )}
         {!form.areaId && <p className="text-muted">Choose your delivery area to see payment options.</p>}
         {form.areaId && q && !codAllowed && !paystackAllowed && (
           <p className="rounded-lg bg-mist p-3">
-            Ordering to this area isn&apos;t available online yet. Please chat with us on WhatsApp.
+            {quote?.ok && quote.launchLabel && !q.unlisted
+              ? "Online payment isn't switched on yet, so pre-orders can't be paid here. Please chat with us on WhatsApp."
+              : "Ordering to this area isn't available online yet. Please chat with us on WhatsApp."}
           </p>
         )}
         {codAllowed && (
@@ -398,7 +406,13 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
           disabled={submitting || !quote?.ok || !quote.cart.canCheckout}
           className="mt-5 min-h-tap w-full rounded-full bg-action px-6 text-lg font-bold text-action-ink disabled:opacity-60"
         >
-          {submitting ? "Placing your order…" : paymentMethod === "paystack" ? "Place order and pay" : "Place order"}
+          {submitting
+            ? "Placing your order…"
+            : quote?.ok && quote.launchLabel
+              ? "Pre-order and pay"
+              : paymentMethod === "paystack"
+                ? "Place order and pay"
+                : "Place order"}
         </button>
         <p className="mt-3 text-center text-sm text-muted">We&apos;ll confirm your order on WhatsApp before dispatch.</p>
       </div>

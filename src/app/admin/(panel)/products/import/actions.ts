@@ -14,6 +14,8 @@ const item = z.object({
   name: z.string().trim().min(2).max(120),
   category: z.enum(CATEGORIES.map((c) => c.slug) as [string, ...string[]]),
   price_naira: z.number().int().min(1).max(10_000_000),
+  // Price from launch day (pre-order saving); must be higher than price_naira.
+  launch_price_naira: z.number().int().min(1).max(10_000_000).optional(),
   description: z.string().max(4000),
   sort_order: z.number().int().min(0).max(100_000),
   images: z.array(z.string().max(400)).max(12), // none: imported hidden until photos are added
@@ -30,6 +32,11 @@ const batch = z.object({
 });
 
 export type ImportResult = ActionResult & { created?: number; updated?: number; published?: number; notReady?: string[] };
+
+/** Launch price in kobo, only when it is above the pre-order price. */
+function launchKobo(i: { price_naira: number; launch_price_naira?: number }): number | null {
+  return i.launch_price_naira && i.launch_price_naira > i.price_naira ? i.launch_price_naira * 100 : null;
+}
 
 /**
  * Create or update catalogue products from the import file, in batches. Runs
@@ -73,7 +80,7 @@ export async function importBatch(payload: unknown): Promise<ImportResult> {
       if (found) {
         // A product archived by "Remove all products" comes back on re-import.
         const base = { ...fields, archived_at: null, is_active: true, ...(publish ? { is_published: true } : {}) };
-        const patch = updatePrices ? { ...base, price_kobo: i.price_naira * 100 } : base;
+        const patch = updatePrices ? { ...base, price_kobo: i.price_naira * 100, launch_price_kobo: launchKobo(i) } : base;
         check(await supabase.from("products").update(patch).eq("id", found.id).select("id"));
         id = found.id as string;
         updated++;
@@ -86,6 +93,7 @@ export async function importBatch(payload: unknown): Promise<ImportResult> {
               slug: i.slug,
               type: "main",
               price_kobo: i.price_naira * 100,
+              launch_price_kobo: launchKobo(i),
               stock_on_hand: stock,
               specs: {},
               photo_rights: "supplier_unconfirmed",

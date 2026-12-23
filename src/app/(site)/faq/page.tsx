@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PreorderNotice } from "@/components/site/preorder-notice";
 import { JsonLd } from "@/components/site/json-ld";
 import { Prose } from "@/components/site/prose";
 import { WhatsAppButton } from "@/components/site/whatsapp-button";
@@ -19,6 +20,7 @@ export default async function FaqPage() {
     <div className="mx-auto max-w-3xl px-4 py-10">
       <h1 className="text-3xl font-extrabold">Questions</h1>
       <p className="mt-2 text-muted">Can&apos;t find your answer? Chat with us on WhatsApp.</p>
+      <PreorderNotice className="mt-6" />
       <div className="mt-8 divide-y divide-mist rounded-2xl border border-mist">
         {faqs.map((faq) => (
           <details key={faq.id} className="px-5 py-4" id={`q-${faq.id}`}>

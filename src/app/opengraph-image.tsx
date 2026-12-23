@@ -21,7 +21,7 @@ export default function OpengraphImage() {
           <div style={{ fontSize: 104, fontWeight: 800, letterSpacing: -2 }}>Lumie</div>
           <div style={{ fontSize: 50, fontWeight: 700, marginTop: 12, lineHeight: 1.15 }}>Rechargeable table fan with light</div>
           <div style={{ fontSize: 34, marginTop: 24, color: "#00E5FF" }}>For power cuts in Lagos</div>
-          <div style={{ fontSize: 34, marginTop: 6, color: "#00E5FF" }}>Pay on delivery in Lagos</div>
+          <div style={{ fontSize: 34, marginTop: 6, color: "#00E5FF" }}>Delivery across Lagos</div>
         </div>
       </div>
     ),

@@ -37,6 +37,47 @@ returns jsonb language sql as $$
     'payment_method', p_method, 'items', p_items);
 $$;
 
+-- Pre-order: until launch_at, orders are paid online only and carry the
+-- delivery date; apply_launch() swaps in the launch prices at launch. The
+-- other tests below run as after launch (launch_at removed).
+do $$
+declare
+  yaba uuid := (select id from public.delivery_areas where name = 'Yaba');
+  fan uuid;
+  r jsonb;
+begin
+  perform pg_temp.assert((select value #>> '{}' from public.settings where key = 'launch_at') = '2027-01-03T00:00:00+01:00', 'launch date seeded');
+  update public.settings set value = to_jsonb(to_char(now() + interval '3 days', 'YYYY-MM-DD"T"HH24:MI:SSOF')) where key = 'launch_at';
+  insert into public.products (slug, name, type, price_kobo, launch_price_kobo, images, stock_on_hand, is_published)
+  values ('preorder-test-fan', 'Pre-order test fan', 'main', 699900, 899900, array['x.jpg'], 10, true)
+  returning id into fan;
+  perform pg_temp.expect_error(format('select public.create_order(%L::jsonb)',
+    pg_temp.order_payload('test-key-pre-cod-01', yaba, 'cod', jsonb_build_array(jsonb_build_object('product_id', fan, 'quantity', 1)))), 'preorder_pay_online');
+  perform pg_temp.expect_error(format('select public.create_order(%L::jsonb)',
+    pg_temp.order_payload('test-key-pre-unl-01', null, 'cod', jsonb_build_array(jsonb_build_object('product_id', fan, 'quantity', 1)), null, 'Ibeju')), 'preorder_pay_online');
+  r := public.create_order(pg_temp.order_payload('test-key-pre-pay-01', yaba, 'paystack',
+         jsonb_build_array(jsonb_build_object('product_id', fan, 'quantity', 1)), 'a@b.co'));
+  perform pg_temp.assert((select delivery_from = ((now() + interval '3 days') at time zone 'Africa/Lagos')::date
+                            and subtotal_kobo = 699900 from public.orders where id = (r ->> 'order_id')::uuid),
+                         'pre-order charged the pre-order price and stores the delivery date');
+  perform pg_temp.assert(public.apply_launch() = 0, 'nothing happens before launch');
+  perform pg_temp.assert((select price_kobo from public.products where id = fan) = 699900, 'price unchanged before launch');
+  update public.settings set value = to_jsonb(to_char(now() - interval '1 minute', 'YYYY-MM-DD"T"HH24:MI:SSOF')) where key = 'launch_at';
+  perform pg_temp.assert(public.apply_launch() >= 1, 'launch applied');
+  perform pg_temp.assert((select price_kobo = 899900 and launch_price_kobo is null from public.products where id = fan), 'launch price is now the price');
+  perform pg_temp.assert((select value = 'null'::jsonb from public.settings where key = 'launch_at'), 'pre-order ended');
+  perform pg_temp.assert((select delivery_from from public.orders where id = (r ->> 'order_id')::uuid) is not null, 'pre-order keeps its delivery date');
+  perform pg_temp.assert(public.preorder_delivery_from() is null, 'new orders are not pre-orders');
+  -- Remove the test order and product so the fixtures below start clean.
+  delete from public.order_events where order_id = (r ->> 'order_id')::uuid;
+  delete from public.domain_events where order_id = (r ->> 'order_id')::uuid;
+  delete from public.payments where order_id = (r ->> 'order_id')::uuid;
+  delete from public.order_items where order_id = (r ->> 'order_id')::uuid;
+  delete from public.orders where id = (r ->> 'order_id')::uuid;
+  delete from public.products where id = fan;
+end;
+$$;
+
 -- Test fixtures: real-looking prices and stock for the placeholder products.
 -- The starter products can't be published as seeded (placeholder name, no
 -- facts), and an unpublished product can't be ordered.

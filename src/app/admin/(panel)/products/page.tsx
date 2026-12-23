@@ -15,7 +15,7 @@ export default async function ProductsPage() {
   const supabase = await supabaseServer();
   const { data: products } = await supabase
     .from("products")
-    .select("id, name, slug, type, category, sort_order, images, photo_rights, is_published, price_kobo, bundle_price_kobo, stock_on_hand, stock_reserved, low_stock_threshold, is_active, version")
+    .select("id, name, slug, type, category, sort_order, images, photo_rights, is_published, price_kobo, bundle_price_kobo, launch_price_kobo, stock_on_hand, stock_reserved, low_stock_threshold, is_active, version")
     .is("archived_at", null)
     .order("sort_order")
     .order("name");
@@ -58,6 +58,7 @@ export default async function ProductsPage() {
                         </span>{" "}
                         · Price {p.price_kobo ? formatNaira(p.price_kobo) : "not set"}
                         {p.bundle_price_kobo ? ` · Bundle ${formatNaira(p.bundle_price_kobo)}` : ""}
+                        {p.launch_price_kobo ? ` · From launch ${formatNaira(p.launch_price_kobo)}` : ""}
                         {p.photo_rights === "supplier_unconfirmed" ? " · Photo permission needed" : ""}
                       </p>
                       <p className={`text-sm ${low ? "font-semibold text-[#B42318]" : ""}`}>{available} available · {p.stock_reserved} held by open orders</p>

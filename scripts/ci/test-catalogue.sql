@@ -22,3 +22,6 @@ update public.products set
   stock_on_hand = 25,
   is_published = true
 where slug = 'handheld-fan';
+
+-- The end-to-end tests cover the shop after launch (pay on delivery on).
+update public.settings set value = 'null'::jsonb where key = 'launch_at';

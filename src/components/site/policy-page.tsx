@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { JsonLd } from "./json-ld";
+import { PreorderNotice } from "./preorder-notice";
 import { Prose } from "./prose";
 import { WhatsAppButton } from "./whatsapp-button";
 import { renderMarkdown } from "@/lib/content";
@@ -14,6 +15,7 @@ export async function PolicyPage({ slug }: { slug: string }) {
     <article className="mx-auto max-w-3xl px-4 py-10">
       {/* Draft status is shown in the admin only, never to buyers. */}
       <h1 className="text-3xl font-extrabold">{page.title}</h1>
+      {(slug === "delivery" || slug === "refunds" || slug === "returns") && <PreorderNotice className="mt-6" />}
       <Prose className="mt-6" html={renderMarkdown(page.body, options)} />
       <WhatsAppButton number={settings.whatsappNumber} message={`Hi Lumie, I have a question about your ${page.title.toLowerCase()} policy.`} />
       <JsonLd

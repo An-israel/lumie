@@ -9,9 +9,14 @@ const NAV = [
   { href: "/contact", label: "Contact" },
 ];
 
-export function SiteHeader({ announcement }: { announcement: string | null }) {
+export function SiteHeader({ announcement, launchLabel = null }: { announcement: string | null; launchLabel?: string | null }) {
   return (
     <header className="bg-white text-night">
+      {launchLabel && (
+        <p className="bg-night px-4 py-2 text-center text-sm font-semibold text-white">
+          <span className="text-glow">Pre-order now.</span> Lumie launches {launchLabel}. Pay online today, delivery across Lagos from {launchLabel}.
+        </p>
+      )}
       {announcement && (
         <p className="bg-breeze-strong px-4 py-2 text-center text-sm font-medium text-white">{announcement}</p>
       )}

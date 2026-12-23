@@ -52,6 +52,13 @@ async function Editor({ params }: { params: PageProps<"/admin/products/[id]">["p
           {hidden}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Price (₦)" name="price" inputMode="decimal" defaultValue={p.price_kobo ? koboToNaira(p.price_kobo) : ""} hint="Blank = not for sale yet" />
+            <Field
+              label="Price from launch day (₦)"
+              name="launch_price"
+              inputMode="decimal"
+              defaultValue={p.launch_price_kobo ? koboToNaira(p.launch_price_kobo) : ""}
+              hint="Until launch, buyers see it crossed out next to the price above, with the saving. At launch it becomes the price. Blank = no pre-order saving."
+            />
             {p.type === "addon" && (
               <Field label="Bundle price with a fan (₦)" name="bundle_price" inputMode="decimal" defaultValue={p.bundle_price_kobo ? koboToNaira(p.bundle_price_kobo) : ""} hint="Blank = no bundle offer" />
             )}

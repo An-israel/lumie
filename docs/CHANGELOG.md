@@ -17,6 +17,20 @@ the store launches; until then entries are grouped by build step.
   product that isn't in this file" unpublishes the old catalogue without
   deleting anything. Private sourcing notes go to `product_sources.note`
   (owner and staff only).
+- **Pre-order until launch** (owner, 2026-12-23). Launch date in Admin ›
+  Content (seeded: 3 January 2027, midnight Lagos). Until then every order is
+  a pre-order: paid online only (no pay on delivery, no unlisted areas),
+  stored with its delivery date, and the site says "Pre-order" everywhere
+  (bar on every page, home, shop, product, delivery checker, checkout, FAQ,
+  delivery and returns pages, order page and emails). Each product can have
+  a "price from launch day" (Admin › Products › product › Price), shown
+  crossed out with the saving; the importer reads `launch_price_naira`. At
+  launch the database (pg_cron, every minute) makes the launch prices the
+  prices and ends the pre-order, so the saving shown is real. Migration
+  `20261223190000_preorder` (rollback tested in CI).
+- Home: the three tags on the hero photo are gone (delivery from, WhatsApp,
+  pay on delivery). The delivery fee for the buyer's area is still added
+  automatically at checkout.
 - **Remove all products** (Admin › Products, owner only, type REMOVE to
   confirm): deletes every product no order refers to; products in past
   orders are archived (hidden from buyers and the admin list, never

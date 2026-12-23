@@ -35,6 +35,21 @@ export async function saveHome(_state: ActionResult, form: FormData): Promise<Ac
   });
 }
 
+/**
+ * Launch date (owner): pre-orders until midnight Lagos time that day. At that
+ * moment the database makes each product's launch price its price and ends
+ * the pre-order. Blank ends the pre-order now without changing any price.
+ */
+export async function saveLaunch(_state: ActionResult, form: FormData): Promise<ActionResult> {
+  return adminAction("owner", async (_session, ctx) => {
+    const date = text(form, "launch_date", 10);
+    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new AdminInputError("Choose a date.");
+    await saveSettings(ctx, { launch_at: date ? `${date}T00:00:00+01:00` : null });
+    ctx.expire("products");
+    return date ? `Launch date saved: pre-orders until ${date}.` : "Pre-order ended. Prices stay as they are.";
+  });
+}
+
 export async function savePage(_state: ActionResult, form: FormData): Promise<ActionResult> {
   return adminAction("owner", async (_session, ctx) => {
     const slug = text(form, "slug");
