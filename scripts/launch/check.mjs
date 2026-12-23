@@ -69,7 +69,9 @@ for (const path of paths) {
       .flat().find((d) => d && d["@type"] === "Product");
     if (!product) fail(`${path}: no Product structured data`);
     else {
-      if (!product.offers?.price || product.offers?.priceCurrency !== "NGN") fail(`${path}: Product offer has no NGN price`);
+      // No offer means no price yet (a placeholder); an offer must be in NGN.
+      if (!product.offers) (allowPlaceholders ? warnings.push.bind(warnings) : fail)(`${path}: Product has no offer (price not set)`);
+      else if (!product.offers.price || product.offers.priceCurrency !== "NGN") fail(`${path}: Product offer has no NGN price`);
       if (product.aggregateRating) fail(`${path}: AggregateRating present without real reviews`);
     }
   }
