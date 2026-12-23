@@ -135,7 +135,7 @@ screen they apply to every environment; later you can edit them in
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL (A3) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon / publishable key (A3) |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service_role / secret key (A3) |
-| `NEXT_PUBLIC_SITE_URL` | `https://lumie.vercel.app` for now (you'll correct it in B7 if Vercel gives a different address, and change it to your domain later) |
+| `NEXT_PUBLIC_SITE_URL` | `https://lumie-six.vercel.app` for now (you'll correct it in B7 if Vercel gives a different address, and change it to your domain later) |
 | `CRON_SECRET` | a random password of 64 letters and numbers (see "Making random secrets" below) |
 | `SESSION_HASH_SALT` | another random password, different from `CRON_SECRET` |
 | `PAYSTACK_WEBHOOK_IP_ALLOWLIST` | `off` |

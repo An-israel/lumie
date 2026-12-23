@@ -42,7 +42,7 @@ describe("order status flow", () => {
 
   it("maps statuses to the customer timeline", () => {
     expect(customerStage("pending_fee")).toBe("Received");
-    expect(customerStage("dispatched")).toBe("Dispatched");
+    expect(customerStage("dispatched")).toBe("Out for delivery");
     expect(customerStage("cancelled_no_response")).toBe("Cancelled");
   });
 });

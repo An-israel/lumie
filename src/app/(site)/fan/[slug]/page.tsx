@@ -205,7 +205,6 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
             )}
             <li>Pay on delivery in Lagos: cash or transfer to the rider.</li>
             <li>We confirm every order on WhatsApp before dispatch.</li>
-            <li>Ogun and Ibadan: prepaid only.</li>
           </ul>
           <p className="mt-4">
             <Link href="/delivery">Delivery details</Link> · <Link href="/returns">Returns policy</Link>

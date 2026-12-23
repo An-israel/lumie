@@ -329,8 +329,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
               </div>
               {q?.areaLabel && (
                 <p className="text-sm text-muted">
-                  {q.areaLabel}. Delivery time:{" "}
-                  {q.deliveryTimeText ?? <mark className="rounded bg-glow px-1 font-semibold text-night">[my delivery times per zone]</mark>}
+                  {q.areaLabel}.{q.deliveryTimeText ? ` Delivery time: ${q.deliveryTimeText}.` : ""}
                 </p>
               )}
               <div className="flex justify-between gap-3 border-t border-white pt-2 text-lg">
@@ -373,7 +372,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
             <input type="radio" name="paymentMethod" value="paystack" checked={paymentMethod === "paystack"}
               onChange={() => choosePayment("paystack")} className="mt-1 h-5 w-5 accent-breeze-strong" />
             <span>
-              <span className="block font-semibold">Pay now with card, transfer or USSD</span>
+              <span className="block font-semibold">Pay now online with Paystack</span>
               <span className="block text-sm text-muted">
                 Secure payment with Paystack. You&apos;ll go to Paystack&apos;s page, then come back here.
               </span>

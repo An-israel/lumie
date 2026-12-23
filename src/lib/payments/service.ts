@@ -4,6 +4,7 @@ import { parseDbError } from "@/lib/errors";
 import { logger } from "@/lib/logger";
 import { initializeTransaction, PaystackError, verifyTransaction, type PaystackTransaction } from "@/lib/paystack/client";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { publicEnv } from "@/lib/env.public";
 
 // A checkout link is reused for a double tap or a quick retry, but not
 // forever: after this, a retry starts a fresh attempt (…-2).
@@ -14,7 +15,7 @@ export type StartPaymentResult =
   | { ok: false; reason: "not_payable" | "expired" | "paid" | "unavailable"; message: string };
 
 function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  return publicEnv.siteUrl;
 }
 
 /**

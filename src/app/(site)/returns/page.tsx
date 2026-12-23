@@ -3,7 +3,7 @@ import { PolicyPage } from "@/components/site/policy-page";
 
 export const metadata: Metadata = {
   title: "Returns",
-  description: "How to return a Lumie fan and what to do if it arrives damaged.",
+  description: "Fan arrived faulty or damaged? WhatsApp us within 7 days with a photo of the item and box and we swap it. No change-of-mind returns; no warranty beyond the swap.",
   alternates: { canonical: "/returns" },
 };
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { publicEnv, siteUrlConfigured } from "@/lib/env.public";
 
 /**
  * CSRF/CORS check for mutating route handlers called from our own pages
@@ -11,7 +12,7 @@ export function isSameOrigin(request: Request): boolean {
   if (!origin) return true; // not a browser cross-site request (no Origin), e.g. curl; rate limited anyway
   const allowed = new Set([new URL(request.url).origin]);
   try {
-    if (process.env.NEXT_PUBLIC_SITE_URL) allowed.add(new URL(process.env.NEXT_PUBLIC_SITE_URL).origin);
+    if (siteUrlConfigured) allowed.add(new URL(publicEnv.siteUrl).origin);
   } catch {
     // ignore a malformed setting
   }

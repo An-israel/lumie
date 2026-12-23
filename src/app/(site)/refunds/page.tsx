@@ -3,7 +3,7 @@ import { PolicyPage } from "@/components/site/policy-page";
 
 export const metadata: Metadata = {
   title: "Refunds",
-  description: "How Lumie refunds prepaid and pay-on-delivery orders.",
+  description: "Faulty or damaged fans are swapped, not refunded, and there are no change-of-mind refunds. If we cancel a paid order, we refund you in full through Paystack.",
   alternates: { canonical: "/refunds" },
 };
 

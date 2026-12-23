@@ -1,6 +1,7 @@
 import "server-only";
 import type { Brand, EmailOrder } from "@/emails/types";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { publicEnv } from "@/lib/env.public";
 
 export type EmailSettings = Brand & {
   sender: string | null;
@@ -9,7 +10,7 @@ export type EmailSettings = Brand & {
 };
 
 export function siteUrl(): string {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  return publicEnv.siteUrl;
 }
 
 /** Live settings (not the page cache): sender, owner address, WhatsApp. */

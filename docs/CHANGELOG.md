@@ -23,6 +23,28 @@ the store launches; until then entries are grouped by build step.
    (`src/lib/placeholders.ts`); a FAQ with no answer left is hidden; spec,
    contact and footer rows with no value are left out instead of shown blank.
    The launch check now fails on any of these, before and after launch.
+3. **Prices** unchanged (a price list was given to the owner).
+4. **Returns and refunds** rewritten to the owner's rules: faulty or damaged
+   on arrival → WhatsApp within 7 days with photos of the item and box, and
+   we swap it; no change-of-mind returns; no warranty beyond the swap.
+   Refunds match. Meta descriptions match the pages. Draft banners and
+   lawyer notes are off every public page (the notes are kept as comments
+   in `20261223150000_policies`).
+5. **Link previews.** One site address (`publicEnv.siteUrl`) for canonical
+   links, Open Graph and Twitter images, emails and Paystack's return link:
+   `NEXT_PUBLIC_SITE_URL`, else Vercel's production address, never
+   localhost on Vercel. (Paystack's return link and email links read the
+   variable directly before and would have pointed at localhost.)
+6. **Tracking** shows Received, Confirmed, Out for delivery, Delivered or
+   Cancelled.
+7. **Honest promises** (`20261223160000_promises`): hours "WhatsApp replies
+   9 AM to 9 PM, every day"; delivery time per area (same day or next day
+   for the Island, Yaba, Surulere, Ikeja, Maryland, Ajah, Sangotedo; 1 to 2
+   days for Ikorodu and Alimosho; 2 days for Epe and Badagry); no
+   "next-day for all of Lagos". Checkout says "Pay now online with
+   Paystack" until the owner confirms which methods are on. Ogun and Ibadan
+   are no longer promised while they are switched off.
+8. **Empty cart** shows a message and a button to the shop.
 
 ### Fix: first deploy on a new Supabase project (2026-12-23)
 

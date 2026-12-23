@@ -53,12 +53,12 @@ export function DeliveryChecker({ options }: { options: DeliveryOption[] }) {
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <dt className="text-muted">Delivery fee</dt>
             <dd className="font-bold">{formatNaira(selected.fee_kobo)}</dd>
-            <dt className="text-muted">Delivery time</dt>
-            <dd>
-              {selected.delivery_time_text ?? (
-                <mark className="rounded bg-glow px-1 font-semibold text-night">[my delivery times per zone]</mark>
-              )}
-            </dd>
+            {selected.delivery_time_text && (
+              <>
+                <dt className="text-muted">Delivery time</dt>
+                <dd>{selected.delivery_time_text}</dd>
+              </>
+            )}
             <dt className="text-muted">Payment</dt>
             <dd>{selected.cod_allowed ? "Pay on delivery or pay now" : "Pay now only (Paystack)"}</dd>
           </dl>

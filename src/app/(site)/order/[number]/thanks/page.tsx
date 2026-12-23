@@ -157,12 +157,7 @@ async function OrderThanks({ params, searchParams }: Pick<PageProps<"/order/[num
         {order.deliveryFeeKobo == null && (
           <p className="mt-1 text-sm text-muted">Plus the delivery fee we agree with you on WhatsApp.</p>
         )}
-        <p className="mt-3 text-sm">
-          Estimated delivery:{" "}
-          {order.deliveryTimeText ?? (
-            <mark className="rounded bg-glow px-1 font-semibold text-night">[my delivery times per zone]</mark>
-          )}
-        </p>
+        {order.deliveryTimeText && <p className="mt-3 text-sm">Estimated delivery: {order.deliveryTimeText}</p>}
         <p className="mt-1 text-sm">
           Payment:{" "}
           {order.paymentMethod === "cod"

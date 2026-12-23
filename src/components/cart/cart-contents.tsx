@@ -24,7 +24,12 @@ export function CartContents({ onNavigate }: { onNavigate?: () => void }) {
     return (
       <div className="py-10 text-center">
         <p className="text-lg font-semibold">Your cart is empty.</p>
-        <Link href="/shop" onClick={onNavigate} className="mt-4 inline-block font-semibold">
+        <p className="mt-1 text-muted">Find a fan for the next power cut.</p>
+        <Link
+          href="/shop"
+          onClick={onNavigate}
+          className="mt-5 inline-flex min-h-tap items-center justify-center rounded-full bg-action px-8 font-bold text-action-ink no-underline"
+        >
           Go to the shop
         </Link>
       </div>

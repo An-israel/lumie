@@ -30,7 +30,7 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
 }
 
 /** What the customer sees on the tracking timeline. */
-export const CUSTOMER_TIMELINE = ["Received", "Confirmed", "Dispatched", "Delivered"] as const;
+export const CUSTOMER_TIMELINE = ["Received", "Confirmed", "Out for delivery", "Delivered"] as const;
 
 export function customerStage(status: OrderStatus): (typeof CUSTOMER_TIMELINE)[number] | "Cancelled" {
   switch (status) {
@@ -41,7 +41,7 @@ export function customerStage(status: OrderStatus): (typeof CUSTOMER_TIMELINE)[n
     case "confirmed":
       return "Confirmed";
     case "dispatched":
-      return "Dispatched";
+      return "Out for delivery";
     case "delivered":
       return "Delivered";
     case "cancelled":
