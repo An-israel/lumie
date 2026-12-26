@@ -36,7 +36,7 @@ jobs:
             [ -n "${!v}" ] || { echo "::error::Secret for $v is not set (README, Production database)"; exit 1; }
           done
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
