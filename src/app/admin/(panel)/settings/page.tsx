@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ActionForm } from "@/components/admin/action-form";
-import { Card, Field, inputClass, OwnerOnly, PageTitle, smallButton } from "@/components/admin/ui";
+import { Card, Field, OwnerOnly, PageTitle, smallButton } from "@/components/admin/ui";
 import { requireOwnerPage } from "@/lib/admin/session";
 import { readSettings, settingText } from "@/lib/admin/settings";
 import { formatNigerianPhone } from "@/lib/phone";
@@ -17,7 +17,7 @@ export default async function SettingsPage() {
     readSettings(["business_name", "whatsapp_number", "business_email", "contact_hours", "email_sender", "owner_alert_email",
       "meta_pixel_id", "tiktok_pixel_id", "paystack_public_key", "payment_expiry_minutes",
       "meta_test_event_code", "tiktok_test_event_code", "cod_purchase_event"]),
-    supabase.from("feature_flags").select("key, enabled, description").order("key"),
+    supabase.from("feature_flags").select("key, enabled, description").neq("key", "cod_enabled").order("key"),
     supabase.rpc("admin_schema_version"),
   ]);
   const schemaInfo = (schema ?? {}) as { version?: string | null; count?: number };
@@ -53,18 +53,6 @@ export default async function SettingsPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Meta Pixel ID" name="meta_pixel_id" inputMode="numeric" defaultValue={settingText(s.meta_pixel_id)} />
             <Field label="TikTok Pixel ID" name="tiktok_pixel_id" defaultValue={settingText(s.tiktok_pixel_id)} />
-            <div className="sm:col-span-2">
-              <label htmlFor="f-cod_purchase_event" className="font-semibold">Pay on delivery counts as a purchase</label>
-              <select id="f-cod_purchase_event" name="cod_purchase_event" defaultValue={settingText(s.cod_purchase_event)}
-                aria-describedby="f-cod_purchase_event-hint" className={inputClass}>
-                <option value="">Not chosen yet (no purchase sent for pay on delivery)</option>
-                <option value="created">When the order is placed</option>
-                <option value="delivered">When the order is delivered</option>
-              </select>
-              <p id="f-cod_purchase_event-hint" className="mt-1 text-sm text-muted">
-                Online payments always count when Paystack confirms them. &ldquo;When delivered&rdquo; is reported by the server only.
-              </p>
-            </div>
             <Field label="Meta test event code" name="meta_test_event_code" defaultValue={settingText(s.meta_test_event_code)} hint="Only while checking in Events Manager; clear it afterwards" />
             <Field label="TikTok test event code" name="tiktok_test_event_code" defaultValue={settingText(s.tiktok_test_event_code)} hint="Only while checking in Events Manager; clear it afterwards" />
           </div>

@@ -46,10 +46,10 @@ const countOf = (calls: unknown[][], method: string, event?: string) =>
   calls.filter((c) => c[0] === method && (event === undefined || c[1] === event)).length;
 
 test.beforeAll(async () => {
-  await setSettings({ meta_pixel_id: META_ID, tiktok_pixel_id: TIKTOK_ID, cod_purchase_event: "created" });
+  await setSettings({ meta_pixel_id: META_ID, tiktok_pixel_id: TIKTOK_ID });
 });
 test.afterAll(async () => {
-  await setSettings({ meta_pixel_id: null, tiktok_pixel_id: null, cod_purchase_event: null });
+  await setSettings({ meta_pixel_id: null, tiktok_pixel_id: null });
 });
 
 test.beforeEach(async ({ page }) => {
@@ -82,22 +82,26 @@ test("accepted: each event fires once in the browser, and the server Purchase ha
   await page.getByRole("dialog", { name: "Your cart" }).getByRole("link", { name: "Checkout" }).click();
   await expect(page).toHaveURL(/\/checkout$/);
   await fillCheckout(page, { phone: "08030000901", area: "Ikeja", email: "pixel@example.test", stay: true });
-  await page.getByLabel(/Pay on delivery/).check();
+  await expect(page.getByLabel(/Pay now online with Paystack/)).toBeChecked();
+  // Before leaving for Paystack: each shopping event once, in this page.
+  await expect.poll(async () => countOf((await pixelCalls(page)).meta, "track", "InitiateCheckout"), { timeout: 10_000 }).toBe(1);
+  const before = await pixelCalls(page);
+  expect(countOf(before.meta, "init")).toBe(1);
+  for (const event of ["ViewContent", "AddToCart", "InitiateCheckout"]) {
+    expect(countOf(before.meta, "track", event), `Meta ${event}`).toBe(1);
+    expect(countOf(before.tiktok, "track", event), `TikTok ${event}`).toBe(1);
+  }
+  // One page view per page shown so far: product, checkout.
+  expect(countOf(before.meta, "track", "PageView")).toBe(2);
+  expect(countOf(before.tiktok, "page")).toBe(2);
   await placeOrderOk(page);
   const order = latest(await ordersForPhone("+2348030000901"));
 
+  // Back from Paystack, paid: the thank-you page counts the purchase once.
   await expect.poll(async () => countOf((await pixelCalls(page)).meta, "track", "Purchase"), { timeout: 10_000 }).toBe(1);
   const { meta, tiktok } = await pixelCalls(page);
-  expect(countOf(meta, "init")).toBe(1);
-  for (const event of ["ViewContent", "AddToCart", "InitiateCheckout", "AddPaymentInfo", "Purchase"]) {
-    expect(countOf(meta, "track", event), `Meta ${event}`).toBe(1);
-  }
-  for (const event of ["ViewContent", "AddToCart", "InitiateCheckout", "AddPaymentInfo", "CompletePayment"]) {
-    expect(countOf(tiktok, "track", event), `TikTok ${event}`).toBe(1);
-  }
-  // One page view per page shown: product, checkout, thank-you.
-  expect(countOf(meta, "track", "PageView")).toBe(3);
-  expect(countOf(tiktok, "page")).toBe(3);
+  expect(countOf(tiktok, "track", "CompletePayment")).toBe(1);
+  expect(countOf(meta, "track", "PageView")).toBe(1);
 
   const purchase = meta.find((c) => c[0] === "track" && c[1] === "Purchase")!;
   expect(purchase[2]).toMatchObject({ value: order.total_kobo / 100, currency: "NGN" });
@@ -150,7 +154,6 @@ test("declined: no pixel loads, nothing is sent from the server, and the choice 
   await expect(page.getByTestId("consent-banner")).toBeHidden();
   await page.locator("#main #order").getByRole("button", { name: "Order now" }).click();
   await fillCheckout(page, { phone: "08030000902", area: "Ikeja" });
-  await page.getByLabel(/Pay on delivery/).check();
   await placeOrderOk(page);
   const order = latest(await ordersForPhone("+2348030000902"));
   await runWorker();

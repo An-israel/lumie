@@ -38,8 +38,8 @@ export async function repriceCart(lines: CartLine[]): Promise<PricedCart | null>
 
 /**
  * Feature flags the storefront needs (read live). Online payment also needs
- * Paystack keys. Until the launch date every order is a pre-order paid online,
- * so pay on delivery is off (the database enforces this too).
+ * Paystack keys. Every order is paid online before delivery: pay on delivery
+ * is switched off for good (owner, 26 Dec 2026; the database enforces it too).
  */
 export async function storefrontFlags(): Promise<{ codEnabled: boolean; paystackEnabled: boolean; launchLabel: string | null }> {
   const [{ data }, launch] = await Promise.all([
@@ -50,7 +50,7 @@ export async function storefrontFlags(): Promise<{ codEnabled: boolean; paystack
   const launchAt = typeof launch.data?.value === "string" ? launch.data.value : null;
   const preorder = launchAt !== null && new Date(launchAt).getTime() > Date.now();
   return {
-    codEnabled: Boolean(map.get("cod_enabled")) && !preorder,
+    codEnabled: false,
     paystackEnabled: Boolean(map.get("paystack_enabled")) && paystackConfigured(),
     launchLabel: preorder ? launchDateLabel(launchAt) : null,
   };

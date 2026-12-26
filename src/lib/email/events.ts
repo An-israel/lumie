@@ -36,9 +36,10 @@ const ORDER_TEMPLATES: Record<OrderTemplate, (brand: Parameters<typeof T.orderRe
 type DomainEvent = { id: number; type: string; order_id: string | null; payload: Record<string, unknown> };
 
 /**
- * Which emails each event sends. The owner's new-order alert goes out when
- * an order is actionable: at once for pay on delivery, and once paid for
- * Paystack (unpaid Paystack orders that expire would only be noise).
+ * Which emails each event sends. When Paystack confirms a payment the buyer
+ * gets "payment received" and the owner gets the new-order alert (unpaid
+ * orders that expire would only be noise). The pay-on-delivery branch only
+ * serves orders placed before it was switched off on 26 Dec 2026.
  */
 export async function emailsForEvent(event: DomainEvent): Promise<EmailJob[]> {
   const orderJob = (template: OrderTemplate, to: "customer" | "owner"): EmailJob => ({ template, to, order_id: event.order_id!, event_id: event.id });

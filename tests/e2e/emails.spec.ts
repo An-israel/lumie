@@ -37,26 +37,25 @@ test.beforeEach(async () => {
   await setProduct(FAN, { price_kobo: TEST_PRICES.fan, stock_on_hand: 200, stock_reserved: 0, is_active: true, low_stock_threshold: null });
 });
 
-test("pay on delivery: customer and owner emails go out from the queue, once", async ({ page }) => {
-  const customer = "emails-cod@example.com";
+test("paid order in Lagos: the buyer and the owner are emailed from the queue, once", async ({ page }) => {
+  const customer = "emails-lagos@example.com";
   await addFanToCart(page);
   await fillCheckout(page, { phone: "08032000001", area: "Ikeja", email: customer });
   await placeOrderOk(page);
   const [order] = await ordersForPhone("+2348032000001");
 
-  const received = await waitForEmail(customer, new RegExp(`Order ${order.number} received`));
-  expect(received.text).toContain("We'll confirm your order on WhatsApp before dispatch.");
+  const received = await waitForEmail(customer, new RegExp(`Payment received for order ${order.number}`));
   expect(received.text).toContain("₦14,345"); // test price ₦12,345 + Ikeja ₦2,000
   expect(received.html).toContain(`/order/${order.number}/thanks?key=`);
   expect(received.from).toBe("Lumie <orders@example.test>");
 
   const alert = await waitForEmail(OWNER, new RegExp(`New order ${order.number}`));
   expect(alert.subject).toContain("Ikeja");
-  expect(alert.subject).toContain("Pay on delivery");
+  expect(alert.subject).toContain("Paid online");
   expect(alert.html).toContain("/admin/orders/");
 
   const { data: log } = await db().from("email_log").select("template, status, provider_id").eq("order_id", order.id);
-  expect(log?.map((row) => `${row.template}:${row.status}`).sort()).toEqual(["order_received:sent", "owner_new_order:sent"]);
+  expect(log?.map((row) => `${row.template}:${row.status}`).sort()).toEqual(["owner_new_order:sent", "payment_received:sent"]);
   expect(log?.every((row) => row.provider_id)).toBe(true);
 
   // Running the worker again (or replaying the event) never sends twice.
@@ -105,7 +104,7 @@ test("Resend down: the order still succeeds and the email is retried later", asy
   const [order] = await ordersForPhone("+2348032000004");
 
   await expect
-    .poll(async () => (await db().from("email_log").select("status").eq("order_id", order.id).eq("template", "order_received").maybeSingle()).data?.status, { timeout: 30_000 })
+    .poll(async () => (await db().from("email_log").select("status").eq("order_id", order.id).eq("template", "payment_received").maybeSingle()).data?.status, { timeout: 30_000 })
     .toBe("failed");
   expect(await emailsTo(customer)).toHaveLength(0);
 
@@ -113,7 +112,7 @@ test("Resend down: the order still succeeds and the email is retried later", asy
   // Skip the backoff wait, then run the worker as the scheduler would.
   await db().from("jobs").update({ run_at: new Date().toISOString() }).eq("type", "email.send").eq("status", "queued");
   await runWorker();
-  await waitForEmail(customer, new RegExp(`Order ${order.number} received`));
+  await waitForEmail(customer, new RegExp(`Payment received for order ${order.number}`));
 });
 
 test("low stock alert goes to the owner once", async () => {
@@ -126,7 +125,7 @@ test("low stock alert goes to the owner once", async () => {
 });
 
 test("Resend delivery webhooks: signed bounce updates the log and suppresses the address", async ({ request }) => {
-  const { data: sent } = await db().from("email_log").select("provider_id, to_address").eq("to_address", "emails-cod@example.com").eq("status", "sent").limit(1).single();
+  const { data: sent } = await db().from("email_log").select("provider_id, to_address").eq("to_address", "emails-lagos@example.com").eq("status", "sent").limit(1).single();
   const body = JSON.stringify({ type: "email.bounced", data: { email_id: sent!.provider_id, to: [sent!.to_address], bounce: { type: "Permanent" } } });
   const timestamp = String(Math.floor(Date.now() / 1000));
   const signature = signResendWebhook(process.env.RESEND_WEBHOOK_SECRET!, "msg_e2e_1", timestamp, body);

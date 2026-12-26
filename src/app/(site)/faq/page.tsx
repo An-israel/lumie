@@ -7,9 +7,9 @@ import { fillFeeTokens, renderMarkdown } from "@/lib/content";
 import { getDeliveryOptions, getFaqs, getPublicSettings } from "@/lib/data/catalog";
 
 export const metadata: Metadata = {
-  title: "Rechargeable fan questions: runtime, delivery, pay on delivery",
+  title: "Rechargeable fan questions: runtime, delivery, payment",
   description:
-    "How long a rechargeable fan lasts, delivery fees across Lagos, pay on delivery, charging and returns. Answers from Lumie.",
+    "How long a rechargeable fan lasts, delivery fees across Lagos, paying online, charging and returns. Answers from Lumie.",
   alternates: { canonical: "/faq" },
 };
 

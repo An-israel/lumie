@@ -19,10 +19,10 @@ export async function fillCheckout(page: Page, opts: { phone: string; area?: str
   await page.locator("form[data-ready]").waitFor();
   await page.getByLabel("Full name").fill("Ada Test");
   await page.getByLabel("Phone number").fill(opts.phone);
-  if (opts.email) await page.getByLabel(/^Email/).fill(opts.email);
+  // Every order is paid online, so an email is always needed.
+  await page.getByLabel(/^Email/).fill(opts.email ?? `buyer${opts.phone.slice(-6)}@example.com`);
   if (opts.unlisted) {
     await page.getByLabel("My area isn't listed").check();
-    await page.getByLabel("Your area").fill(opts.unlisted);
   } else if (opts.area) {
     await page.getByRole("searchbox").fill(opts.area);
     await page.getByLabel(opts.area, { exact: true }).check();
@@ -31,12 +31,20 @@ export async function fillCheckout(page: Page, opts: { phone: string; area?: str
   await page.getByLabel(/Nearest landmark/).fill("Near the market");
 }
 
-/** Place the order and fail with the on-screen error message if it doesn't go through. */
+/** The stand-in Paystack page (scripts/mock-paystack) that checkout sends buyers to. */
+export const paystackPage = (page: Page) => page.getByRole("heading", { name: "Paystack test checkout (CI stand-in)" });
+
+/**
+ * Place the order, pay on the stand-in Paystack page, and land on the
+ * thank-you page. Fails with the on-screen error message if the order
+ * doesn't go through. Every order is paid online (no pay on delivery).
+ */
 export async function placeOrderOk(page: Page, how: "click" | "dblclick" = "click") {
-  const button = page.getByRole("button", { name: "Place order" });
+  await expect(page.getByLabel(/Pay now online with Paystack/)).toBeChecked();
+  const button = page.getByRole("button", { name: "Place order and pay" });
   await (how === "dblclick" ? button.dblclick() : button.click());
   try {
-    await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 15_000 });
+    await expect(paystackPage(page)).toBeVisible({ timeout: 15_000 });
   } catch {
     // Our own error messages live inside <main>; Next's route announcer is outside it.
     const message = await page.locator("main [role=alert]").allTextContents();
@@ -51,6 +59,8 @@ export async function placeOrderOk(page: Page, how: "click" | "dblclick" = "clic
     const area = await page.locator('main input[type=radio]:checked').evaluateAll((els) => els.map((el) => (el as HTMLInputElement).labels?.[0]?.textContent?.trim()));
     throw new Error(`Order not placed: ${message.join(" | ") || "no message shown"}; invalid: ${invalid.join(", ") || "none"}; checked: ${area.join(", ") || "none"}`);
   }
+  await page.getByRole("button", { name: "Pay successfully" }).click();
+  await expect(page.getByRole("heading", { name: "Thank you!" })).toBeVisible({ timeout: 15_000 });
 }
 
 export async function ordersForPhone(phone: string) {

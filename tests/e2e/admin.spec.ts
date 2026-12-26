@@ -14,7 +14,7 @@ async function runWorker() {
   expect(response.status).toBe(200);
 }
 
-async function placeCodOrder(browser: Browser, phone: string, opts: { area?: string; unlisted?: string; email?: string }) {
+async function placePaidOrder(browser: Browser, phone: string, opts: { area?: string; email?: string }) {
   const context = await browser.newContext(contextOptions);
   const customer = await context.newPage();
   await addFanToCart(customer);
@@ -52,8 +52,8 @@ test("the admin is closed to visitors and wrong passwords", async ({ page }) => 
   expect((await page.request.get("/admin/export/payments")).status()).toBe(401);
 });
 
-test("staff confirm, dispatch, deliver and record cash; the customer is emailed", async ({ page, browser }) => {
-  const order = await placeCodOrder(browser, "08033000001", { area: "Ikeja", email: "admin-flow@example.com" });
+test("staff confirm, dispatch and deliver a paid order; the customer is emailed", async ({ page, browser }) => {
+  const order = await placePaidOrder(browser, "08033000001", { area: "Ikeja", email: "admin-flow@example.com" });
 
   await signIn(page, STAFF_EMAIL);
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
@@ -69,7 +69,7 @@ test("staff confirm, dispatch, deliver and record cash; the customer is emailed"
 
   // The WhatsApp message follows the brief's wording, to the customer's number.
   await expect(page.getByTestId("wa-message")).toHaveText(
-    new RegExp(`^Hi Ada, this is Lumie\\. Please confirm your order ${order.number}: 1 × .+, delivery to Ikeja \\(₦[\\d,]+\\), total ₦[\\d,]+, pay on delivery\\. Reply YES to confirm\\.$`),
+    new RegExp(`^Hi Ada, this is Lumie\\. Please confirm your order ${order.number}: 1 × .+, delivery to Ikeja \\(₦[\\d,]+\\), total ₦[\\d,]+, paid online\\. Reply YES to confirm\\.$`),
   );
   await expect(page.getByRole("link", { name: "Confirm on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/2348033000001\?text=Hi%20Ada/);
 
@@ -83,24 +83,23 @@ test("staff confirm, dispatch, deliver and record cash; the customer is emailed"
 
   await page.getByRole("button", { name: "Mark dispatched" }).click();
   await page.getByRole("button", { name: "Mark delivered" }).click();
-  await expect(page.getByRole("heading", { name: "Record cash collected" })).toBeVisible();
-  await page.getByLabel("Transfer").check();
-  await page.getByRole("button", { name: "Record collection" }).click();
-  // The form goes away once done; the payment record shows the collection.
-  await expect(page.getByText("Collected on delivery (transfer): ₦14,345")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark delivered" })).toHaveCount(0);
+  // Paid online: there is no cash to record.
+  await expect(page.getByRole("heading", { name: "Record cash collected" })).toHaveCount(0);
 
   const { data: saved } = await db().from("orders").select("status, payment_status, rider_name, rider_phone").eq("id", order.id).single();
-  expect(saved).toEqual({ status: "delivered", payment_status: "cod_collected", rider_name: "Tunde Rider", rider_phone: "+2348011111111" });
+  expect(saved).toEqual({ status: "delivered", payment_status: "paid", rider_name: "Tunde Rider", rider_phone: "+2348011111111" });
 
   // Every action is in the audit trail with the staff member as actor.
   const { data: events } = await db().from("order_events").select("type, to_status, actor_id").eq("order_id", order.id).order("created_at");
-  expect(events?.map((e) => e.to_status ?? e.type)).toEqual(["pending_confirmation", "confirmed", "rider_assigned", "dispatched", "delivered", "cod_collected"]);
-  expect(events?.slice(1).every((e) => e.actor_id)).toBe(true);
+  // Created awaiting payment; Paystack's verified payment moves it on; then staff.
+  expect(events?.map((e) => e.to_status ?? e.type)).toEqual(["awaiting_payment", "pending_confirmation", "confirmed", "rider_assigned", "dispatched", "delivered"]);
+  expect(events?.slice(2).every((e) => e.actor_id)).toBe(true);
 
   // Status emails were queued from the admin actions.
   await runWorker();
   const { data: emails } = await db().from("email_log").select("template").eq("order_id", order.id).eq("to_address", "admin-flow@example.com");
-  expect(emails?.map((e) => e.template).sort()).toEqual(["order_confirmed", "order_delivered", "order_dispatched", "order_received"]);
+  expect(emails?.map((e) => e.template).sort()).toEqual(["order_confirmed", "order_delivered", "order_dispatched", "payment_received"]);
 
   // Owner-only pages refuse staff even when typed in.
   await page.goto("/admin/zones");
@@ -108,7 +107,7 @@ test("staff confirm, dispatch, deliver and record cash; the customer is emailed"
 });
 
 test("staff cancel needs a reason and releases stock", async ({ page, browser }) => {
-  const order = await placeCodOrder(browser, "08033000002", { area: "Yaba" });
+  const order = await placePaidOrder(browser, "08033000002", { area: "Yaba" });
   const { data: before } = await db().from("products").select("stock_reserved").eq("slug", FAN).single();
   expect(before?.stock_reserved).toBe(1);
 
@@ -143,7 +142,7 @@ test("new orders appear live for signed-in staff", async ({ page, browser }) => 
   await signIn(page, STAFF_EMAIL);
   await page.goto("/admin/orders");
   await expect(page.getByTestId("realtime")).toHaveAttribute("data-status", "SUBSCRIBED", { timeout: 15_000 });
-  const order = await placeCodOrder(browser, "08033000003", { area: "Surulere" });
+  const order = await placePaidOrder(browser, "08033000003", { area: "Surulere" });
   await expect(page.getByRole("status").filter({ hasText: `New order ${order.number}` })).toBeVisible({ timeout: 20_000 });
 });
 
@@ -193,29 +192,15 @@ test.describe.serial("owner", () => {
       await owner.goto("/admin/audit?entity=delivery_zones");
       await expect(owner.getByText(`fee_kobo: ${zone!.fee_kobo} → 525000`)).toBeVisible();
 
-      // Pay on delivery can't be switched on outside Lagos.
+      // Pay on delivery is gone: no zone offers a switch for it.
       await owner.goto("/admin/zones");
-      const ogun = owner.locator("section").filter({ has: owner.getByRole("heading", { name: "Ogun State (Ogun)" }) });
-      await expect(ogun.getByLabel(/Pay on delivery/)).toBeDisabled();
+      await expect(owner.getByLabel(/Pay on delivery/)).toHaveCount(0);
     } finally {
       await db().from("delivery_zones").update({ fee_kobo: zone!.fee_kobo }).eq("id", zone!.id);
       await expireCache(["zones"]);
     }
   });
 
-  test("owner sets the fee for an unlisted area, then it can be confirmed", async ({ browser }) => {
-    const order = await placeCodOrder(browser, "08033000004", { unlisted: "Ojodu Berger" });
-    expect(order.status).toBe("pending_fee");
-    await owner.goto(`/admin/orders/${order.id}`);
-    owner.once("dialog", (dialog) => dialog.accept());
-    await owner.getByLabel("Fee (₦)").fill("2500");
-    await owner.getByRole("button", { name: "Save fee" }).click();
-    await expect(owner.getByRole("button", { name: "Mark confirmed" })).toBeVisible();
-    const { data } = await db().from("orders").select("status, delivery_fee_kobo, total_kobo, subtotal_kobo").eq("id", order.id).single();
-    expect(data?.status).toBe("pending_confirmation");
-    expect(data?.delivery_fee_kobo).toBe(250_000);
-    expect(data?.total_kobo).toBe(data!.subtotal_kobo + 250_000);
-  });
 
   test("owner edits a price; the shop shows it", async () => {
     const { data: product } = await db().from("products").select("id").eq("slug", FAN).single();

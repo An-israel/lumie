@@ -328,7 +328,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
                 <span>Delivery</span>
                 <span className="text-right font-semibold">
                   {q?.unlisted
-                    ? "Confirmed on WhatsApp"
+                    ? "Ask us on WhatsApp"
                     : q?.deliveryFeeKobo != null
                       ? formatNaira(q.deliveryFeeKobo)
                       : "Choose your area"}
@@ -343,7 +343,6 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
                 <span className="font-semibold">Total</span>
                 <span className="font-extrabold">{formatNaira(q?.totalKobo ?? quote.cart.subtotalKobo)}</span>
               </div>
-              {q?.unlisted && <p className="text-sm text-muted">Plus the delivery fee we confirm with you. Nothing is charged until you agree it.</p>}
               {!quote.cart.canCheckout && (
                 <p role="alert" className="font-semibold text-[#B42318]">
                   Your cart has changed. <Link href="/cart">Review your cart</Link>
@@ -361,26 +360,16 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
         {quote?.ok && quote.launchLabel && (
           <p className="rounded-xl bg-night p-4 text-white">
             <strong className="text-glow">This is a pre-order.</strong> You pay online now, and we deliver from{" "}
-            {quote.launchLabel}. Pay on delivery starts on {quote.launchLabel}.
+            {quote.launchLabel}.
           </p>
         )}
-        {!form.areaId && <p className="text-muted">Choose your delivery area to see payment options.</p>}
+        {!form.areaId && <p className="text-muted">Choose your delivery area first. You pay online, then we deliver.</p>}
         {form.areaId && q && !codAllowed && !paystackAllowed && (
           <p className="rounded-lg bg-mist p-3">
-            {quote?.ok && quote.launchLabel && !q.unlisted
-              ? "Online payment isn't switched on yet, so pre-orders can't be paid here. Please chat with us on WhatsApp."
-              : "Ordering to this area isn't available online yet. Please chat with us on WhatsApp."}
+            {q.unlisted
+              ? "Your area isn't on our list yet. Please chat with us on WhatsApp and we'll tell you the delivery fee."
+              : "Online payment isn't available right now. Please chat with us on WhatsApp."}
           </p>
-        )}
-        {codAllowed && (
-          <label className="flex min-h-tap cursor-pointer items-start gap-3 rounded-xl border-2 border-mist p-4 has-[:checked]:border-breeze-strong">
-            <input type="radio" name="paymentMethod" value="cod" checked={paymentMethod === "cod"}
-              onChange={() => choosePayment("cod")} className="mt-1 h-5 w-5 accent-breeze-strong" />
-            <span>
-              <span className="block font-semibold">Pay on delivery (Lagos only)</span>
-              <span className="text-sm text-muted">Cash or transfer to the rider when your order arrives.</span>
-            </span>
-          </label>
         )}
         {paystackAllowed && (
           <label className="flex min-h-tap cursor-pointer items-start gap-3 rounded-xl border-2 border-mist p-4 has-[:checked]:border-breeze-strong">
@@ -403,7 +392,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
       <div>
         <button
           type="submit"
-          disabled={submitting || !quote?.ok || !quote.cart.canCheckout}
+          disabled={submitting || !quote?.ok || !quote.cart.canCheckout || Boolean(q?.unlisted)}
           className="mt-5 min-h-tap w-full rounded-full bg-action px-6 text-lg font-bold text-action-ink disabled:opacity-60"
         >
           {submitting
@@ -414,7 +403,7 @@ export function CheckoutForm({ options }: { options: DeliveryOption[] }) {
                 ? "Place order and pay"
                 : "Place order"}
         </button>
-        <p className="mt-3 text-center text-sm text-muted">We&apos;ll confirm your order on WhatsApp before dispatch.</p>
+        <p className="mt-3 text-center text-sm text-muted">You pay online now. We then confirm your order on WhatsApp and deliver it.</p>
       </div>
     </form>
   );

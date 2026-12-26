@@ -115,7 +115,7 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
             {/* 3. Pay on delivery (or pre-order) badge and delivery checker */}
             <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-night px-4 py-2 text-sm font-semibold text-white">
               <span aria-hidden="true" className="h-2 w-2 rounded-full bg-glow" />
-              {launchLabel ? `Pre-order: pay online now, delivery from ${launchLabel}` : "Pay on delivery (Lagos)"}
+              {launchLabel ? `Pre-order: pay online now, delivery from ${launchLabel}` : "Pay online, delivered across Lagos"}
             </p>
             <div className="mt-4">
               <DeliveryChecker options={options} launchLabel={launchLabel} />
@@ -207,9 +207,9 @@ async function ProductDetails({ params }: { params: PageProps<"/fan/[slug]">["pa
               <li>Delivery across Lagos from {formatNaira(lowestLagosFee)}, depending on your area.</li>
             )}
             {launchLabel ? (
-              <li>Pre-order: pay online now. We deliver from {launchLabel}. Pay on delivery starts on {launchLabel}.</li>
+              <li>Pre-order: pay online now. We deliver from {launchLabel}.</li>
             ) : (
-              <li>Pay on delivery in Lagos: cash or transfer to the rider.</li>
+              <li>You pay online with Paystack when you order, then we deliver.</li>
             )}
             <li>We confirm every order on WhatsApp before dispatch.</li>
           </ul>

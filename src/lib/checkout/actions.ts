@@ -81,11 +81,11 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
   if (!cart.canCheckout) {
     return { ok: false, cartChanged: true, error: "Your cart has changed (price or stock). Please review it before ordering." };
   }
-  if (flags.launchLabel && data.paymentMethod === "cod") {
-    return { ok: false, fieldErrors: { paymentMethod: "Pre-orders are paid online." }, error: "Please choose pay now online." };
+  if (data.paymentMethod === "cod" || data.areaId === UNLISTED_AREA) {
+    return { ok: false, fieldErrors: { paymentMethod: "Orders are paid online before delivery." }, error: "Please choose your area and pay online." };
   }
-  if (data.paymentMethod === "paystack" && !flags.paystackEnabled) {
-    return { ok: false, fieldErrors: { paymentMethod: "Online payment isn't available yet. Please choose pay on delivery." }, error: "Please choose pay on delivery." };
+  if (!flags.paystackEnabled) {
+    return { ok: false, fieldErrors: { paymentMethod: "Online payment isn't available right now." }, error: "Online payment isn't available right now. Please chat with us on WhatsApp." };
   }
 
   const unlisted = data.areaId === UNLISTED_AREA;

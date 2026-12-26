@@ -18,7 +18,7 @@ export default async function ZonesPage() {
   return (
     <div className="space-y-4">
       <PageTitle>Delivery zones</PageTitle>
-      <p className="text-muted">Fees apply to new orders straight away. Every change is recorded in the audit log. Pay on delivery is only possible in Lagos.</p>
+      <p className="text-muted">Fees apply to new orders straight away. Every change is recorded in the audit log. Orders are paid online before delivery.</p>
       {(zones ?? []).map((z) => {
         const zoneAreas = (areas ?? []).filter((a) => a.zone_id === z.id);
         return (
@@ -32,10 +32,6 @@ export default async function ZonesPage() {
               </div>
               <div className="flex flex-wrap gap-6">
                 <label className="flex min-h-tap items-center gap-2"><input type="checkbox" name="is_active" defaultChecked={z.is_active} /> Zone on</label>
-                <label className="flex min-h-tap items-center gap-2">
-                  <input type="checkbox" name="cod_allowed" defaultChecked={z.cod_allowed && z.state === "Lagos"} disabled={z.state !== "Lagos"} /> Pay on delivery
-                  {z.state !== "Lagos" && <span className="text-sm text-muted">(Lagos only)</span>}
-                </label>
               </div>
             </ActionForm>
             <h3 className="mt-5 font-bold">Areas</h3>

@@ -77,6 +77,7 @@ export async function saveFlag(_state: ActionResult, form: FormData): Promise<Ac
   return adminAction("owner", async () => {
     const key = text(form, "key", 60);
     const enabled = form.get("enabled") === "true";
+    if (key === "cod_enabled") throw new AdminInputError("Pay on delivery is switched off. Every order is paid online.");
     if (LOCKED_FLAGS.has(key) && enabled) throw new AdminInputError("This isn't built yet. Ask for it to be added first.");
     if (key === "paystack_enabled" && enabled && !paystackConfigured()) throw new AdminInputError("Add the Paystack secret key to the server settings (Vercel) first.");
     const supabase = await supabaseServer();

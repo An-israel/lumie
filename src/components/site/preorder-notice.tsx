@@ -8,7 +8,7 @@ export async function PreorderNotice({ className = "" }: { className?: string })
   return (
     <p className={`rounded-2xl bg-night px-5 py-4 text-white ${className}`}>
       <strong className="text-glow">Pre-order until {launchLabel}.</strong> Orders placed now are paid online and delivered
-      from {launchLabel}. Pay on delivery in Lagos starts on {launchLabel}.
+      from {launchLabel}.
     </p>
   );
 }

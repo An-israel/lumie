@@ -47,7 +47,7 @@ export default async function ContentPage() {
         <ActionForm
           action={saveLaunch}
           submitLabel="Save launch date"
-          confirm="Change the launch date? On that date (midnight, Lagos time) each product's launch price becomes its price and pay on delivery comes back."
+          confirm="Change the launch date? On that date (midnight, Lagos time) each product's launch price becomes its price."
         >
           <Field
             label="Launch date"

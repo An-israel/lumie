@@ -10,7 +10,7 @@ type Props = {
   value: string;
   unlistedText: string;
   onChange: (areaId: string) => void;
-  onUnlistedTextChange: (text: string) => void;
+  onUnlistedTextChange?: (text: string) => void;
   error?: string;
   unlistedError?: string;
 };
@@ -22,7 +22,7 @@ const normalise = (text: string) => text.toLowerCase().replace(/[^a-z0-9]/g, "")
  * buttons (one fieldset per zone). Native controls keep it accessible and
  * light; aliases such as "VI" or "Lekki Ph 1" match too.
  */
-export function AreaPicker({ options, value, unlistedText, onChange, onUnlistedTextChange, error, unlistedError }: Props) {
+export function AreaPicker({ options, value, onChange, error }: Props) {
   const id = useId();
   const [query, setQuery] = useState("");
 
@@ -102,29 +102,9 @@ export function AreaPicker({ options, value, unlistedText, onChange, onUnlistedT
         </label>
       </div>
       {value === UNLISTED_AREA && (
-        <div className="mt-3">
-          <label htmlFor={`${id}-unlisted`} className="font-semibold">
-            Your area
-          </label>
-          <input
-            id={`${id}-unlisted`}
-            value={unlistedText}
-            onChange={(event) => onUnlistedTextChange(event.target.value)}
-            placeholder="e.g. Festac Town"
-            className="mt-1 min-h-tap w-full rounded-lg border border-muted/40 bg-white px-3 text-base"
-            aria-invalid={Boolean(unlistedError)}
-            aria-describedby={unlistedError ? `${id}-unlisted-error` : `${id}-unlisted-help`}
-          />
-          {unlistedError ? (
-            <p id={`${id}-unlisted-error`} className="mt-1 text-sm font-semibold text-[#B42318]">
-              {unlistedError}
-            </p>
-          ) : (
-            <p id={`${id}-unlisted-help`} className="mt-1 text-sm text-muted">
-              We&apos;ll confirm the delivery fee on WhatsApp before dispatch. Pay on delivery only. No fee is charged until you agree it.
-            </p>
-          )}
-        </div>
+        <p className="mt-3 rounded-lg bg-mist p-3 text-sm">
+          We can&apos;t take online orders for unlisted areas yet. Chat with us on WhatsApp and we&apos;ll tell you the delivery fee.
+        </p>
       )}
     </div>
   );

@@ -118,7 +118,7 @@ jobs:
         run: |
           psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -c "
             -- Ibadan active with a test fee and pay on delivery wrongly switched on,
-            -- to prove checkout still never offers pay on delivery outside Lagos.
+            -- to prove checkout never offers pay on delivery (it is off everywhere).
             update public.delivery_zones set is_active = true, fee_kobo = 600000, cod_allowed = true where name = 'Ibadan';
             update public.feature_flags set enabled = true where key = 'paystack_enabled';
             -- Artificial addresses for the stand-in Resend.

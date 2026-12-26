@@ -23,5 +23,5 @@ update public.products set
   is_published = true
 where slug = 'handheld-fan';
 
--- The end-to-end tests cover the shop after launch (pay on delivery on).
+-- The end-to-end tests cover the shop after launch (every order paid online).
 update public.settings set value = 'null'::jsonb where key = 'launch_at';

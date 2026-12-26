@@ -5,6 +5,18 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### No pay on delivery (2026-12-26)
+
+- Every order is paid online with Paystack when it is placed, then confirmed
+  on WhatsApp and delivered. Pay on delivery is switched off everywhere:
+  checkout, the feature flag (no longer in Admin), every zone, and all shop,
+  FAQ, delivery, refund and privacy text (migration
+  `20261226100000_no_pay_on_delivery.sql`; the old FAQ is hidden, not deleted).
+- Areas not on the list can't be ordered online; buyers are pointed to WhatsApp.
+- The buyer gets "payment received" and the owner gets the new-order alert as
+  soon as Paystack confirms a payment (unchanged; now the only path).
+- End-to-end tests pay through the stand-in Paystack.
+
 ### New catalogue (2026-12-23)
 
 - **Publish rule** (owner's decision for the new 158-product catalogue): a

@@ -60,17 +60,11 @@ export function DeliveryChecker({ options, launchLabel = null }: { options: Deli
               </>
             )}
             <dt className="text-muted">Payment</dt>
-            <dd>{launchLabel ? "Pay online now (pre-order)" : selected.cod_allowed ? "Pay on delivery or pay now" : "Pay now only (Paystack)"}</dd>
+            <dd>{launchLabel ? "Pay online now (pre-order)" : "Pay online now (Paystack)"}</dd>
           </dl>
         )}
-        {areaId === UNLISTED && launchLabel && (
+        {areaId === UNLISTED && (
           <p>Chat with us on WhatsApp and we&apos;ll tell you the delivery fee for your area.</p>
-        )}
-        {areaId === UNLISTED && !launchLabel && (
-          <p>
-            You can still order with <strong>pay on delivery</strong>. We&apos;ll confirm your delivery fee on WhatsApp
-            before we send anything. No fee is charged until you agree it.
-          </p>
         )}
       </div>
     </div>

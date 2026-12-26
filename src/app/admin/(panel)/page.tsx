@@ -42,14 +42,8 @@ export default async function OverviewPage() {
         <Stat label="Unlisted areas: fee needed" value={o.awaiting_fee} href="/admin/orders?status=pending_fee" tone={o.awaiting_fee ? "warn" : undefined} />
         <Stat label="Awaiting dispatch" value={o.awaiting_dispatch} href="/admin/orders?status=confirmed" />
         <Stat label="Out for delivery" value={o.out_for_delivery} href="/admin/orders?status=dispatched" />
-        <Stat label="Pay on delivery: cash expected" value={formatNaira(o.cod_expected_kobo)} />
-        <Stat label="Cash collected today" value={formatNaira(o.cod_collected_today_kobo)} />
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
-        <Card title="Delivered, cash not recorded">
-          <p className="text-2xl font-extrabold">{o.cod_delivered_uncollected}</p>
-          {o.cod_delivered_uncollected > 0 && <Link href="/admin/orders?status=delivered&payment=cod_pending">Record collections</Link>}
-        </Card>
+      <div className="grid gap-3 md:grid-cols-2">
         <Card title="Failed or abandoned payments (7 days)">
           <p className="text-2xl font-extrabold">{o.failed_payments_7d}</p>
           <Link href="/admin/payments">See payments</Link>

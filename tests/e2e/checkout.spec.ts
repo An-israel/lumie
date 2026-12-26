@@ -1,6 +1,6 @@
 import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./fixtures";
-import { addFanToCart, fillCheckout, naira, ordersForPhone, placeOrderOk } from "./flows";
+import { addFanToCart, fillCheckout, naira, ordersForPhone, paystackPage, placeOrderOk } from "./flows";
 import { TEST_PRICES, db, resetRateLimits, setProduct } from "./helpers";
 
 const FAN = "rechargeable-table-fan";
@@ -21,7 +21,7 @@ test.beforeEach(async () => {
   await setProduct("handheld-fan", { price_kobo: TEST_PRICES.handheld, bundle_price_kobo: TEST_PRICES.handheldBundle, stock_on_hand: 200, stock_reserved: 0 });
 });
 
-test("pay on delivery in every Lagos zone charges the exact fee", async ({ page }) => {
+test("every Lagos zone charges the exact fee, paid online", async ({ page }) => {
   for (const [index, zone] of LAGOS_ZONES.entries()) {
     const phone = `0803000${String(100 + index).padStart(4, "0")}`;
     await addFanToCart(page);
@@ -30,14 +30,13 @@ test("pay on delivery in every Lagos zone charges the exact fee", async ({ page 
     const summary = page.getByRole("region", { name: "3. Summary" });
     await expect(summary.getByText(naira(zone.fee), { exact: true })).toBeVisible();
     await expect(summary.getByText(naira(TEST_PRICES.fan + zone.fee), { exact: true })).toBeVisible();
-    await expect(page.getByLabel(/Pay on delivery/)).toBeChecked();
+    await expect(page.getByLabel(/Pay on delivery/)).toHaveCount(0);
 
     await placeOrderOk(page);
-    await expect(page.getByText("We'll confirm your order on WhatsApp before dispatch.").first()).toBeVisible();
     if (index === 0) await page.screenshot({ path: "preview-output/screenshots/mobile/thank-you.png", fullPage: true });
 
     const [order] = await ordersForPhone(`+234${phone.slice(1)}`);
-    expect(order).toMatchObject({ status: "pending_confirmation", payment_method: "cod", delivery_fee_kobo: zone.fee, total_kobo: TEST_PRICES.fan + zone.fee });
+    expect(order).toMatchObject({ status: "pending_confirmation", payment_method: "paystack", delivery_fee_kobo: zone.fee, total_kobo: TEST_PRICES.fan + zone.fee });
   }
 });
 
@@ -51,16 +50,15 @@ test("Ibadan never offers pay on delivery, even if the zone is misconfigured", a
   await page.screenshot({ path: "preview-output/screenshots/mobile/checkout-ibadan-prepaid.png", fullPage: true });
 });
 
-test("an unlisted area is accepted pending fee confirmation, pay on delivery only", async ({ page }) => {
+test("an unlisted area can't be ordered online: the buyer is sent to WhatsApp", async ({ page }) => {
   await addFanToCart(page);
   await fillCheckout(page, { phone: "08030000300", unlisted: "Festac Town" });
-  await expect(page.getByRole("region", { name: "3. Summary" }).getByText("Confirmed on WhatsApp")).toBeVisible();
-  await expect(page.getByLabel(/Pay now/)).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "3. Summary" }).getByText("Ask us on WhatsApp")).toBeVisible();
+  await expect(page.getByText("Your area isn't on our list yet.")).toBeVisible();
+  await expect(page.getByLabel(/Pay now|Pay on delivery/)).toHaveCount(0);
   await page.screenshot({ path: "preview-output/screenshots/mobile/checkout-unlisted-area.png", fullPage: true });
-  await placeOrderOk(page);
-  await expect(page.getByText("To confirm on WhatsApp")).toBeVisible();
-  const [order] = await ordersForPhone("+2348030000300");
-  expect(order).toMatchObject({ status: "pending_fee", delivery_fee_kobo: null, total_kobo: TEST_PRICES.fan });
+  await expect(page.getByRole("button", { name: /Place order|Pre-order/ })).toBeDisabled();
+  expect(await ordersForPhone("+2348030000300")).toHaveLength(0);
 });
 
 test("a double tap on Place order creates one order", async ({ page }) => {
@@ -92,9 +90,9 @@ test("the last unit: two buyers at once, only one succeeds", async ({ browser })
     b.page.getByRole("button", { name: "Place order" }).click(),
   ]);
   const outcome = async (page: Page) =>
-    page.getByRole("heading", { name: "Thank you!" }).or(page.getByRole("alert").filter({ hasText: /sold out|cart has changed/i })).first().textContent();
+    paystackPage(page).or(page.getByRole("alert").filter({ hasText: /sold out|cart has changed/i })).first().textContent();
   const results = await Promise.all([outcome(a.page), outcome(b.page)]);
-  expect(results.filter((text) => text?.includes("Thank you")).length).toBe(1);
+  expect(results.filter((text) => text?.includes("Paystack")).length).toBe(1);
 
   const orders = [...(await ordersForPhone("+2348030000501")), ...(await ordersForPhone("+2348030000502"))];
   expect(orders).toHaveLength(1);

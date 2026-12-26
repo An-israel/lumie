@@ -179,16 +179,16 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Delivery and pay on delivery */}
+      {/* Delivery fees by area (paid online with the order) */}
       <section className="bg-mist" aria-labelledby="delivery">
         <div className="mx-auto max-w-5xl px-4 py-12">
           <h2 id="delivery" className="text-2xl font-bold">
-            {launchLabel ? `Delivery across Lagos from ${launchLabel}.` : "Delivery across Lagos. Pay when it arrives."}
+            {launchLabel ? `Delivery across Lagos from ${launchLabel}.` : "Delivery across Lagos."}
           </h2>
           <p className="mt-2 text-muted">
             {launchLabel
-              ? `Pre-orders are paid online. Your delivery fee is added at checkout, based on your area. Pay on delivery starts on ${launchLabel}.`
-              : "Your delivery fee is added at checkout, based on your area. Pay the rider in cash or by transfer. Lagos only."}
+              ? "Pre-orders are paid online. Your delivery fee depends on your area and is added at checkout before you pay."
+              : "Your delivery fee depends on your area and is added at checkout before you pay. You pay online, then we deliver."}
           </p>
           <ul className="mt-6 divide-y divide-muted/20 rounded-2xl bg-white">
             {zones.map((zone) => (
@@ -199,9 +199,7 @@ export default async function HomePage() {
             ))}
           </ul>
           <p className="mt-4 text-sm text-muted">
-            {launchLabel
-              ? "Area not listed? Chat with us on WhatsApp and we'll tell you the fee. "
-              : "Area not listed? Order with pay on delivery and we'll confirm the fee on WhatsApp first. "}
+            Area not listed? Chat with us on WhatsApp and we&apos;ll tell you the fee.{" "}
             <Link href="/delivery">Delivery details</Link>
           </p>
         </div>
@@ -220,9 +218,9 @@ export default async function HomePage() {
                 [`Delivery from ${launchLabel}`, "We start delivering across Lagos on launch day."],
               ]
             : [
-                ["Order", "Choose your area and place your order in a minute. No account needed."],
-                ["We confirm on WhatsApp", "We message you to confirm your order before we send it."],
-                ["Pay on delivery", "Pay the rider when your fan arrives (Lagos), or pay online now."],
+                ["Order and pay", "Choose your area and pay online with Paystack. No account needed."],
+                ["We confirm on WhatsApp", "We message you to confirm your order and delivery."],
+                ["We deliver", "Your order is packed and delivered to your address."],
               ]
           ).map(([title, text], index) => (
             <li key={title} className="rounded-2xl border border-mist p-5">
