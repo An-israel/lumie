@@ -43,8 +43,18 @@ export function RealtimeOrders() {
           const row = payload.new as { id: string; order_id: string; status: string };
           const before = payload.old as { status?: string };
           if (row.status === before.status) return;
-          if (row.status === "success")
-            push({ key: `pay:${row.id}`, text: "Payment received", href: `/admin/orders/${row.order_id}`, tone: "good" });
+          if (row.status === "success") {
+            // Every order is paid online, so a paid order is the new order to act on.
+            void supabase.from("orders").select("number").eq("id", row.order_id).maybeSingle().then(({ data: order }) => {
+              push({
+                key: `pay:${row.id}`,
+                text: order?.number ? `New order ${order.number} (paid)` : "New order (paid)",
+                href: `/admin/orders/${row.order_id}`,
+                tone: "good",
+              });
+              router.refresh();
+            });
+          }
           if (row.status === "failed")
             push({ key: `pay:${row.id}`, text: "A payment failed", href: `/admin/orders/${row.order_id}`, tone: "warn" });
         })

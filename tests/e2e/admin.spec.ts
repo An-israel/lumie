@@ -83,7 +83,8 @@ test("staff confirm, dispatch and deliver a paid order; the customer is emailed"
 
   await page.getByRole("button", { name: "Mark dispatched" }).click();
   await page.getByRole("button", { name: "Mark delivered" }).click();
-  await expect(page.getByRole("button", { name: "Mark delivered" })).toHaveCount(0);
+  await expect.poll(async () => (await db().from("orders").select("status").eq("id", order.id).single()).data?.status, { timeout: 15_000 }).toBe("delivered");
+  await page.reload();
   // Paid online: there is no cash to record.
   await expect(page.getByRole("heading", { name: "Record cash collected" })).toHaveCount(0);
 
