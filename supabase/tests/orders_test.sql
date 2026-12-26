@@ -78,6 +78,43 @@ begin
 end;
 $$;
 
+-- No pay on delivery (owner, 2026-12-26): as shipped, every order is paid
+-- online. Pay on delivery and unlisted-area orders are refused.
+do $$
+declare
+  yaba uuid := (select id from public.delivery_areas where name = 'Yaba');
+  fan uuid;
+  r jsonb;
+begin
+  perform pg_temp.assert(not (select enabled from public.feature_flags where key = 'cod_enabled'), 'pay on delivery switched off');
+  perform pg_temp.assert(not exists (select 1 from public.delivery_zones where cod_allowed), 'no zone allows pay on delivery');
+  perform pg_temp.assert(not exists (select 1 from public.faqs where is_published and question ilike '%pay on delivery%'), 'no published FAQ offers pay on delivery');
+  perform pg_temp.assert(not exists (select 1 from public.pages where body ilike '%pay the rider%'), 'no page tells buyers to pay the rider');
+  insert into public.products (slug, name, type, price_kobo, images, stock_on_hand, is_published)
+  values ('online-only-test-fan', 'Online only test fan', 'main', 699900, array['x.jpg'], 10, true)
+  returning id into fan;
+  perform pg_temp.expect_error(format('select public.create_order(%L::jsonb)',
+    pg_temp.order_payload('test-key-nocod-0001', yaba, 'cod', jsonb_build_array(jsonb_build_object('product_id', fan, 'quantity', 1)))), 'cod_not_allowed');
+  perform pg_temp.expect_error(format('select public.create_order(%L::jsonb)',
+    pg_temp.order_payload('test-key-nocod-0002', null, 'cod', jsonb_build_array(jsonb_build_object('product_id', fan, 'quantity', 1)), null, 'Ibeju')), 'unlisted_area_cod_only');
+  r := public.create_order(pg_temp.order_payload('test-key-nocod-0003', yaba, 'paystack',
+         jsonb_build_array(jsonb_build_object('product_id', fan, 'quantity', 1)), 'a@b.co'));
+  perform pg_temp.assert((select status = 'awaiting_payment' from public.orders where id = (r ->> 'order_id')::uuid), 'online order waits for payment');
+  delete from public.order_events where order_id = (r ->> 'order_id')::uuid;
+  delete from public.domain_events where order_id = (r ->> 'order_id')::uuid;
+  delete from public.payments where order_id = (r ->> 'order_id')::uuid;
+  delete from public.order_items where order_id = (r ->> 'order_id')::uuid;
+  delete from public.orders where id = (r ->> 'order_id')::uuid;
+  delete from public.products where id = fan;
+end;
+$$;
+
+-- The tests below check the order engine itself, which still serves the
+-- pay-on-delivery orders placed before 26 Dec 2026 (status flow, cash
+-- records). Switch the old path back on inside this rolled-back transaction.
+update public.feature_flags set enabled = true where key = 'cod_enabled';
+update public.delivery_zones set cod_allowed = true where state = 'Lagos';
+
 -- Test fixtures: real-looking prices and stock for the placeholder products.
 -- The starter products can't be published as seeded (placeholder name, no
 -- facts), and an unpublished product can't be ordered.
