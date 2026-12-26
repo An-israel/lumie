@@ -21,7 +21,7 @@ export function launchEnvChecks(siteUrl = publicEnv.siteUrl): LaunchItem[] {
       key: "paystack", label: "Paystack", ok: paystack === "live",
       detail: paystack === "live" ? "Live keys" : paystack === "test"
         ? "Test keys: switch to live keys only after your written go-ahead (docs/LAUNCH.md)"
-        : "No secret key in Vercel (pay on delivery still works)",
+        : "No secret key in Vercel: checkout can't take orders until it is set",
     },
     {
       key: "resend", label: "Email sending", ok: resendConfigured(),

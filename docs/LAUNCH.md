@@ -22,7 +22,6 @@ yourself in the admin (marked **admin**):
 - [ ] WhatsApp number, business email, contact hours, the domain. **admin → Settings**
 - [ ] How fast you confirm orders on WhatsApp, and when an unconfirmed order is cancelled.
 - [ ] How long an unpaid Paystack order holds stock (30 minutes suggested). **admin → Settings**
-- [ ] When a pay-on-delivery order counts as a Purchase for ads (placed or delivered). **admin → Settings → Ads tracking**
 
 ## 1. Accounts (you)
 
@@ -127,8 +126,7 @@ Full click-by-click version: `docs/VERCEL.md`.
 2. **Refund it in the Paystack dashboard** (Transactions → the payment →
    Refund). The Paystack refund API in the code stays switched off unless you
    approve turning it on. Then record the refund on the order in the admin.
-3. Place one **pay on delivery** order to a Lagos address and cancel it in the
-   admin with the reason "test order".
+3. Pay on delivery is switched off for good (26 Dec 2026): every order is paid online.
 
 ## 9. Go public (you)
 
