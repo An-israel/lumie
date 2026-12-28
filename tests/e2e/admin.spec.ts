@@ -1,7 +1,7 @@
 import { devices, type Browser, type Page } from "@playwright/test";
 import { OWNER_EMAIL, STAFF_EMAIL, enrollOwnerTotp, ensureAdmin, expectNoSidewaysScroll, signIn } from "./admin-helpers";
 import { expect, test } from "./fixtures";
-import { FAN, addFanToCart, fillCheckout, ordersForPhone, placeOrderOk } from "./flows";
+import { FAN, addFanToCart, fillCheckout, ordersForPhone, paystackPage, placeOrderOk } from "./flows";
 import { TEST_PRICES, db, expireCache, resetRateLimits, setProduct } from "./helpers";
 
 const BASE = process.env.E2E_BASE_URL ?? "http://127.0.0.1:3000";
@@ -137,6 +137,25 @@ test("staff can count stock but not change prices", async ({ page }) => {
   expect(data).toEqual({ stock_on_hand: 150, price_kobo: TEST_PRICES.fan });
   // No link to the owner's product editor.
   await expect(page.getByRole("link", { name: /test table fan/i })).toHaveCount(0);
+});
+
+test("staff see buyers who didn't finish paying, with a WhatsApp follow-up", async ({ page, browser }) => {
+  const context = await browser.newContext(contextOptions);
+  const buyer = await context.newPage();
+  await addFanToCart(buyer);
+  await fillCheckout(buyer, { phone: "08033000005", area: "Yaba" });
+  await buyer.getByRole("button", { name: "Place order and pay" }).click();
+  await expect(paystackPage(buyer)).toBeVisible({ timeout: 15_000 });
+  await context.close(); // leaves without paying
+  const [order] = await ordersForPhone("+2348033000005");
+
+  await signIn(page, STAFF_EMAIL);
+  await page.goto("/admin/orders");
+  await expect(page.getByRole("link", { name: order.number })).toHaveCount(0); // not a paid order
+  await page.goto("/admin/unpaid");
+  const row = page.locator("li").filter({ hasText: order.number });
+  await expect(row).toContainText("Still on the payment page");
+  await expect(row.getByRole("link", { name: "Message on WhatsApp" })).toHaveAttribute("href", /^https:\/\/wa\.me\/2348033000005\?text=Hi%20Ada/);
 });
 
 test("new orders appear live for signed-in staff", async ({ page, browser }) => {

@@ -92,6 +92,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/admin/ord
       >
         Orders
       </PageTitle>
+      <p className="text-sm text-muted">Shows paid orders. People who started checkout but didn&apos;t pay are under <Link href="/admin/unpaid">Didn&apos;t pay</Link>.</p>
 
       <form className="mb-4 grid grid-cols-2 gap-3 rounded-2xl bg-white p-4 md:grid-cols-4 lg:grid-cols-7" role="search">
         {view === "board" && <input type="hidden" name="view" value="board" />}

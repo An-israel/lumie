@@ -22,12 +22,17 @@ const FUNNEL = [
   { step: "order", label: "Order placed" },
 ] as const;
 
+const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+
 export default async function OverviewPage() {
   const session = await requireStaff();
   const supabase = await supabaseServer();
-  const [{ data, error }, { data: funnelData }] = await Promise.all([
+  const [{ data, error }, { data: funnelData }, { count: unpaid7d }] = await Promise.all([
     supabase.rpc("admin_overview"),
     supabase.rpc("admin_funnel", { p_days: 7 }),
+    // Filled in checkout but didn't finish paying (see /admin/unpaid).
+    supabase.from("orders").select("id", { count: "exact", head: true }).eq("payment_method", "paystack")
+      .in("payment_status", ["awaiting_payment", "failed", "expired"]).gte("created_at", daysAgo(7)),
   ]);
   const funnel = (funnelData ?? {}) as Partial<Record<(typeof FUNNEL)[number]["step"], number>>;
   if (error || !data) return <Card><p>Couldn&apos;t load the overview. Reload the page.</p></Card>;
@@ -36,7 +41,8 @@ export default async function OverviewPage() {
     <div className="space-y-5">
       <PageTitle>Overview</PageTitle>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Orders today" value={o.orders_today} href="/admin/orders" />
+        <Stat label="Orders today (paid)" value={o.orders_today} href="/admin/orders" />
+        <Stat label="Didn't pay (7 days)" value={unpaid7d ?? 0} href="/admin/unpaid" tone={unpaid7d ? "warn" : undefined} />
         <Stat label="Revenue today" value={formatNaira(o.revenue_today_kobo)} />
         <Stat label="To confirm on WhatsApp" value={o.awaiting_confirmation} href="/admin/orders?status=pending_confirmation" tone={o.awaiting_confirmation ? "warn" : undefined} />
         <Stat label="Unlisted areas: fee needed" value={o.awaiting_fee} href="/admin/orders?status=pending_fee" tone={o.awaiting_fee ? "warn" : undefined} />

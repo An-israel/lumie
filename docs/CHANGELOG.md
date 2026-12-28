@@ -5,6 +5,13 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Didn't pay (2026-12-28)
+
+- Admin → **Didn't pay** lists everyone who filled in checkout and went to
+  Paystack but didn't finish paying (last 30 days): name, phone, email,
+  items, total, state, and a WhatsApp follow-up button with a ready message.
+- Overview shows "Didn't pay (7 days)"; Orders says it shows paid orders.
+
 ### No pay on delivery (2026-12-26)
 
 - Every order is paid online with Paystack when it is placed, then confirmed
