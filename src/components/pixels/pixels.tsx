@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useSyncExternalStore } from "react";
 import { discardPending, loadPixels, rememberLandingParams, trackPageView } from "@/lib/pixels/client";
 import { consentStore } from "@/lib/pixels/consent";
-import { recordStep, stepForPath } from "@/lib/pixels/funnel";
+import { productSlugForPath, recordStep, stepForPath } from "@/lib/pixels/funnel";
 
 type Ids = { metaPixelId: string | null; tiktokPixelId: string | null };
 
@@ -40,7 +40,7 @@ export function Pixels(ids: Ids) {
   }, []);
 
   useEffect(() => {
-    recordStep(stepForPath(pathname));
+    recordStep(stepForPath(pathname), productSlugForPath(pathname));
   }, [pathname]);
 
   useEffect(() => {

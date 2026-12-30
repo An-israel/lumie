@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 
 const { hashEmail, hashPhoneForMeta, hashPhoneForTikTok } = await import("@/lib/pixels/hash");
 const { isPurchaseMoment, metaParams, purchaseEventId, tiktokParams } = await import("@/lib/pixels/shared");
-const { stepForPath } = await import("@/lib/pixels/funnel");
+const { campaignFrom, deviceFor, productSlugForPath, stepForPath, trafficSource } = await import("@/lib/pixels/funnel");
 
 const sha = (v: string) => createHash("sha256").update(v).digest("hex");
 
@@ -56,7 +56,43 @@ describe("funnel steps", () => {
     expect(stepForPath("/cart")).toBe("cart");
     expect(stepForPath("/checkout")).toBe("checkout");
     expect(stepForPath("/order/LUM-1/thanks")).toBe("order");
-    expect(stepForPath("/faq")).toBeNull();
-    expect(stepForPath("/order/LUM-1")).toBeNull();
+    expect(stepForPath("/faq")).toBe("page");
+    expect(stepForPath("/order/LUM-1")).toBe("page");
+    expect(stepForPath("/admin/orders")).toBeNull();
+  });
+  it("finds the product viewed", () => {
+    expect(productSlugForPath("/fan/lontor-ctl-mf042-6")).toBe("lontor-ctl-mf042-6");
+    expect(productSlugForPath("/faq")).toBeNull();
+  });
+});
+
+describe("traffic source", () => {
+  const own = "www.lumiecreate.app";
+  it("trusts utm_source first", () => {
+    expect(trafficSource("?utm_source=TikTok&utm_campaign=ep1", "", own)).toBe("tiktok");
+    expect(trafficSource("?utm_source=ig", "https://www.google.com/", own)).toBe("instagram");
+    expect(trafficSource("?utm_source=whatsapp", "", own)).toBe("whatsapp");
+    expect(trafficSource("?utm_source=flyer", "", own)).toBe("other");
+  });
+  it("uses the referring site, then ad click ids", () => {
+    expect(trafficSource("", "https://l.instagram.com/", own)).toBe("instagram");
+    expect(trafficSource("", "https://m.facebook.com/", own)).toBe("facebook");
+    expect(trafficSource("", "https://www.google.com.ng/", own)).toBe("google");
+    expect(trafficSource("?ttclid=abc", "", own)).toBe("tiktok");
+    expect(trafficSource("?fbclid=abc", "", own)).toBe("facebook");
+    expect(trafficSource("", "https://someblog.ng/post", own)).toBe("other");
+  });
+  it("treats our own pages and no referrer as direct", () => {
+    expect(trafficSource("", "", own)).toBe("direct");
+    expect(trafficSource("", "https://www.lumiecreate.app/faq", own)).toBe("direct");
+  });
+  it("keeps campaign names safe and short", () => {
+    expect(campaignFrom("?utm_campaign=light-off ep1<script>")).toBe("light-off ep1script");
+    expect(campaignFrom("")).toBeNull();
+  });
+  it("buckets devices by width", () => {
+    expect(deviceFor(390)).toBe("mobile");
+    expect(deviceFor(820)).toBe("tablet");
+    expect(deviceFor(1440)).toBe("desktop");
   });
 });

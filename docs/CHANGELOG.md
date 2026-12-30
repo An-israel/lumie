@@ -5,6 +5,18 @@ the store launches; until then entries are grouped by build step.
 
 ## Unreleased
 
+### Analytics page (2026-12-30)
+
+- Admin → **Analytics** (7, 30 or 90 days, compared with the period before):
+  visitors, paid orders, revenue, conversion rate, average order, unpaid
+  checkouts; visitors and revenue per day; where people drop off; traffic
+  sources (TikTok, Instagram, Facebook, WhatsApp, Google, X, YouTube, email,
+  other sites, direct) with orders and conversion per source; utm campaigns;
+  most viewed products; best sellers; top delivery areas; devices.
+- The funnel beacon now also sends the visit's source, utm_campaign, device
+  type and the product viewed, and counts other pages as `page`. Still no
+  personal data (no IP, user agent or cookies).
+
 ### Didn't pay (2026-12-28)
 
 - Admin → **Didn't pay** lists everyone who filled in checkout and went to

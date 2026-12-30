@@ -687,6 +687,36 @@ begin
 end;
 $$;
 
+-- Analytics page: sources, campaigns, devices, product views, daily series.
+do $$
+declare
+  staff_id uuid := (select id from public.profiles where role = 'staff' limit 1);
+  a jsonb;
+begin
+  insert into public.metrics_events (step, session_hash, source, campaign, device, product_slug) values
+    ('home', repeat('d', 32), 'tiktok', 'ep1', 'mobile', null),
+    ('order', repeat('d', 32), 'tiktok', 'ep1', 'mobile', null),
+    ('page', repeat('e', 32), 'tiktok', null, 'desktop', null),
+    ('product', repeat('e', 32), 'tiktok', null, 'desktop', 'analytics-test-slug');
+  perform pg_temp.expect_error($q$insert into public.metrics_events (step, session_hash, source) values ('home', repeat('f', 32), 'myspace')$q$, 'check');
+  perform set_config('request.jwt.claim.sub', staff_id::text, true);
+  a := public.admin_analytics(7);
+  perform pg_temp.assert((a ->> 'days')::int = 7 and jsonb_array_length(a -> 'daily') = 7, 'seven daily rows: ' || (a -> 'daily')::text);
+  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(a -> 'sources') x
+    where x ->> 'source' = 'tiktok' and (x ->> 'visitors')::int = 2 and (x ->> 'orders')::int = 1), 'tiktok: 2 visitors, 1 order: ' || (a -> 'sources')::text);
+  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(a -> 'campaigns') x
+    where x ->> 'campaign' = 'ep1' and (x ->> 'visitors')::int = 1 and (x ->> 'orders')::int = 1), 'campaign ep1 counted');
+  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(a -> 'products_viewed') x
+    where x ->> 'slug' = 'analytics-test-slug'), 'product view counted');
+  perform pg_temp.assert(exists (select 1 from jsonb_array_elements(a -> 'devices') x where x ->> 'device' = 'mobile'), 'device counted');
+  perform pg_temp.assert((a -> 'funnel' ->> 'page')::int >= 1, 'other pages counted');
+  perform pg_temp.assert((a -> 'totals' ->> 'visitors')::int >= 2 and a -> 'totals' ? 'revenue_kobo' and a -> 'previous' ? 'visitors', 'totals present');
+  perform pg_temp.assert((public.admin_analytics(500) ->> 'days')::int = 90, 'range capped at 90 days');
+  perform set_config('request.jwt.claim.sub', '', true);
+  perform pg_temp.expect_error('select public.admin_analytics(7)', 'not_allowed');
+end;
+$$;
+
 rollback;
 
 select 'ALL DATABASE TESTS PASSED' as result;
