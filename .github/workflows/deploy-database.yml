@@ -35,7 +35,7 @@ jobs:
           for v in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD PROJECT_REF; do
             [ -n "${!v}" ] || { echo "::error::Secret for $v is not set (README, Production database)"; exit 1; }
           done
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: 22
