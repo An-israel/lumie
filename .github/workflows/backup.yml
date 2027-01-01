@@ -67,7 +67,7 @@ jobs:
             --passphrase "$BACKUP_PASSPHRASE" -o "lumie-backup-$(date -u +%F).tar.gz.gpg" backup.tar.gz
           rm -rf backup backup.tar.gz
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.check.outputs.run == 'true'
         with:
           name: lumie-backup-${{ github.run_id }}
